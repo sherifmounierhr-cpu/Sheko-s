@@ -93,6 +93,8 @@ input[type=checkbox], input[type=radio] { width: 18px; height: 18px; accent-colo
 .month span { color: var(--muted); font-size: 13px; }
 .month-pick { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; color: var(--muted); font-size: 13px; }
 .month-pick select { min-height: 40px; }
+.hidden-amt { letter-spacing: 2px; }
+.pay-eye { margin-top: 8px; }
 .menu { position: relative; }
 .menu-pop { position: absolute; inset-inline-end: 0; inset-block-start: calc(100% + 6px); min-width: 220px; background: var(--surface); border: 1px solid var(--line);
   border-radius: var(--r-card); box-shadow: var(--shadow); padding: 6px; display: flex; flex-direction: column; gap: 2px; z-index: 20; }

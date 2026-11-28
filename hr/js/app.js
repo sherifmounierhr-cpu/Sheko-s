@@ -1,11 +1,11 @@
-import * as db from "./db.js?v=202611281700";
-import { DAYS, toMin, dur, monthDays, createEngine, readExport } from "./engine.js?v=202611281700";
-import { SECTIONS, CRITERIA } from "./applyForm.js?v=202611281700";
-import { LANG, LOCALE, setLang, startTranslation, tr, loadEnglish } from "./i18n.js?v=202611281700";
+import * as db from "./db.js?v=202611281730";
+import { DAYS, toMin, dur, monthDays, createEngine, readExport } from "./engine.js?v=202611281730";
+import { SECTIONS, CRITERIA } from "./applyForm.js?v=202611281730";
+import { LANG, LOCALE, setLang, startTranslation, tr, loadEnglish } from "./i18n.js?v=202611281730";
 await loadEnglish(); // English lines first, so nothing is drawn in Arabic and then swapped
-import { readSheets } from "./xlsx.js?v=202611281700";
-import * as P from "./punch.js?v=202611281700";
-import { scopeAs, scopeEval, scopeTodos, scopeLive, scopeCrm, decidesFor, bossesOf } from "./viewas.js?v=202611281700";
+import { readSheets } from "./xlsx.js?v=202611281730";
+import * as P from "./punch.js?v=202611281730";
+import { scopeAs, scopeEval, scopeTodos, scopeLive, scopeCrm, decidesFor, bossesOf } from "./viewas.js?v=202611281730";
 
 const PERM_TYPES = ["إذن تأخير", "إذن انصراف مبكر", "إذن خلال اليوم", "إجازة اعتيادية", "إجازة عارضة", "إجازة مرضية", "إجازة بدون مرتب"];
 const STATUSES = ["معتمد", "قيد المراجعة", "مرفوض"];
@@ -152,7 +152,7 @@ function errMsg(e) { const m0 = String(e?.message || e); for (const [re, txt] of
 // ---------------------------------------------------------------- boot / auth
 // GitHub Pages lets browsers keep the page for up to 10 minutes. If a newer
 // build is out, reload once so nobody has to press Ctrl+Shift+R.
-const BUILD = "202611281700";
+const BUILD = "202611281730";
 // A plain reload can come back from the browser's cache (GitHub Pages lets it keep
 // pages for 10 minutes), still on the old build. Asking for the page under a new
 // address skips that cache, so every file comes from the new build.
@@ -370,7 +370,7 @@ function render() {
   if (fk) { const el = document.querySelector(fk); if (el) el.focus({ preventScroll: true }); }
 }
 // the pages that show a month's figures have their own month picker (it used to sit in the header)
-const MONTH_TABS = ["home", "dash", "daily", "mine", "requests", "meet", "sum", "pay"];
+const MONTH_TABS = ["dash", "daily", "mine", "requests", "meet", "sum", "pay"];
 function monthBar() {
   const set = new Set([S.meta.month, ...MONTHS]);
   return `<label class="month-pick"><span>الشهر</span><select data-month-pick aria-label="الشهر">${opts([...set].sort().reverse().map((m) => [m, m.split("-").reverse().join(" / ")]), S.meta.month)}</select></label>`;
@@ -426,6 +426,9 @@ const OPEN = new Map();
 document.addEventListener("toggle", (ev) => { const k = ev.target.dataset?.fold; if (k) OPEN.set(k, ev.target.open); }, true);
 const fold = (ik, title, body, open = false, extra = "") => { const [ic, key = ic] = ik.split("#"); return `<details class="fold" data-fold="${key}"${OPEN.get(key) ?? open ? " open" : ""}><summary>${icon(ic)}<span>${title}</span>${extra}${icon("chevron-down", "chev")}</summary><div class="body">${body}</div></details>`; };
 
+// the salary figures on the home page stay hidden until the person asks to see them (each time the app opens)
+let SHOW_PAY = false;
+const hMoney = (v) => (SHOW_PAY ? money(v) : '<span class="hidden-amt" aria-label="مخفي">•••••</span>');
 function home(ym) {
   const e = empBy(ME.code);
   if (!e) return R.admin
@@ -442,13 +445,14 @@ function home(ym) {
   return `
   <div class="card hero"><img class="wm" src="img/mark-white.png" alt="">
     <div class="row"><div class="spacer"><h2>أهلاً ${esc(empName(e))}</h2><div class="note" data-date></div></div><b class="clock tabnum" data-clock aria-hidden="true"></b></div>
-    <div><div class="note">المستحق لحد ${r.upTo ? fmtDate(r.upTo) : "دلوقتي"} (تقديري)</div><div class="big tabnum">${money(r.netToDate)} <small>جنيه</small></div></div>
+    <div><div class="note">المستحق لحد ${r.upTo ? fmtDate(r.upTo) : "دلوقتي"} (تقديري)</div><div class="big tabnum">${hMoney(r.netToDate)} <small>جنيه</small></div>
+      <button type="button" class="btn sm pay-eye" data-pay-eye aria-pressed="${SHOW_PAY}">${icon("eye")}${SHOW_PAY ? "إخفاء المرتب" : "إظهار المرتب"}</button></div>
     <div><span class="track" role="progressbar" aria-label="أيام الشهر اللي عدت" aria-valuemin="0" aria-valuemax="${r.total}" aria-valuenow="${r.elapsed}"><i style="width:${pct}%"></i></span>
-      <div class="note">${r.elapsed} من ${r.total} يوم في الشهر · صافي الشهر المتوقع ${money(r.rnd)}</div></div>
+      <div class="note">${r.elapsed} من ${r.total} يوم في الشهر · صافي الشهر المتوقع ${hMoney(r.rnd)}</div></div>
     <div class="hero-stats">
-      <div><span>خصم الحضور</span><b class="tabnum">${money(r.late)}</b></div>
-      <div><span>جزاءات</span><b class="tabnum">${money(r.pen)}</b></div>
-      <div><span>منح وعمولات</span><b class="tabnum">${money(r.bonus + N0(r.p.commission) + N0(r.p.ret))}</b></div>
+      <div><span>خصم الحضور</span><b class="tabnum">${hMoney(r.late)}</b></div>
+      <div><span>جزاءات</span><b class="tabnum">${hMoney(r.pen)}</b></div>
+      <div><span>منح وعمولات</span><b class="tabnum">${hMoney(r.bonus + N0(r.p.commission) + N0(r.p.ret))}</b></div>
       <div><span>رصيد الأذونات</span><b class="tabnum">${fmtMin(Math.max(0, allow - used))}</b></div>
     </div>
     <div class="row"><button class="btn primary" data-go="field">${icon("map-pin")}سجل تواجدي</button><button class="btn" data-go="mine">${icon("calendar-event")}اطلب إذن أو إجازة</button>
@@ -482,12 +486,12 @@ function home(ym) {
     ${thread("actions", a.id)}</div>`).join("") + (r.penCapped ? `<p class="note">الجزاءات اتحددت بحد أقصى ${n2(st.maxPenaltyDays)} يوم في الشهر.</p>` : "")
     : empty("check", "مفيش جزاءات أو منح الشهر ده"), fresh.length > 0, fresh.length ? `<span class="badge">${fresh.length}</span>` : "")}
   ${fold("cash", `تفاصيل الراتب (${ym.split("-").reverse().join("/")})`, `<table class="kv"><tbody>
-    <tr><th>الراتب</th><td>${money(r.sal)}</td></tr><tr><th>المستحق عن ${r.elapsed} من ${r.total} يوم</th><td>${money(r.earned)}</td></tr>
-    ${N0(r.p.commission) ? `<tr><th>عمولات</th><td>${money(r.p.commission)}</td></tr>` : ""}${N0(r.p.ret) ? `<tr><th>مردودات</th><td>${money(r.p.ret)}</td></tr>` : ""}
-    ${r.bonus ? `<tr><th>منح استثنائية</th><td>${money(r.bonus)}</td></tr>` : ""}
-    <tr><th>خصم الحضور (${n2(r.days)} يوم × ${n2(r.rate)})</th><td>- ${money(r.late)}</td></tr>
-    ${r.pen ? `<tr><th>جزاءات</th><td>- ${money(r.pen)}</td></tr>` : ""}
-    ${["adminDed", "daysDed", "regDed", "advance"].map((k) => (N0(r.p[k]) ? `<tr><th>${{ adminDed: "خصومات إدارية", daysDed: "خصم أيام", regDed: "تطبيق اللائحة", advance: "سلف" }[k]}</th><td>- ${money(r.p[k])}</td></tr>` : "")).join("")}
+    <tr><th>الراتب</th><td>${hMoney(r.sal)}</td></tr><tr><th>المستحق عن ${r.elapsed} من ${r.total} يوم</th><td>${hMoney(r.earned)}</td></tr>
+    ${N0(r.p.commission) ? `<tr><th>عمولات</th><td>${hMoney(r.p.commission)}</td></tr>` : ""}${N0(r.p.ret) ? `<tr><th>مردودات</th><td>${hMoney(r.p.ret)}</td></tr>` : ""}
+    ${r.bonus ? `<tr><th>منح استثنائية</th><td>${hMoney(r.bonus)}</td></tr>` : ""}
+    <tr><th>خصم الحضور (${n2(r.days)} يوم × ${n2(r.rate)})</th><td>- ${hMoney(r.late)}</td></tr>
+    ${r.pen ? `<tr><th>جزاءات</th><td>- ${hMoney(r.pen)}</td></tr>` : ""}
+    ${["adminDed", "daysDed", "regDed", "advance"].map((k) => (N0(r.p[k]) ? `<tr><th>${{ adminDed: "خصومات إدارية", daysDed: "خصم أيام", regDed: "تطبيق اللائحة", advance: "سلف" }[k]}</th><td>- ${hMoney(r.p[k])}</td></tr>` : "")).join("")}
     <tr><th>طريقة الصرف</th><td>${r.method === "bank" ? `بنك <span dir="ltr">${esc(e.account)}</span>` : "نقدي"}</td></tr></tbody></table>
     <p class="note">الأرقام تقديرية لحد ما الإدارة تعتمد كشف المرتبات.</p>`)}
   ${fold("chart-bar", "مقارنة الشهور", compareView(), !!COMP)}
@@ -2761,6 +2765,7 @@ function repMe(ym) {
 document.addEventListener("click", async (ev) => {
   const t = ev.target.closest("button"); if (!t || busy) return;
   const d = t.dataset;
+  if (d.payEye !== undefined) { SHOW_PAY = !SHOW_PAY; render(); return; }
   if (d.tab || d.go) {
     const sheet = $("#moreSheet"); if (sheet.open) sheet.close();
     await go(d.tab || d.go);

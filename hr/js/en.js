@@ -275,6 +275,8 @@ export const EN = {
   "المستحق عن {} من {} يوم": "Earned for {} of {} days",
   "خصم الحضور ({} يوم × {})": "Attendance deduction ({} days × {})",
   "طريقة الصرف": "Payment method",
+  "إظهار المرتب": "Show salary",
+  "إخفاء المرتب": "Hide salary",
   "الأرقام تقديرية لحد ما الإدارة تعتمد كشف المرتبات.": "Figures are estimates until management approves the payroll.",
   "مقارنة الشهور": "Month comparison",
   "لائحة الشركة": "Company policy",
