@@ -44,7 +44,7 @@ function build(EN) {
 // called once, before the page is drawn (app.js waits for it); does nothing in Arabic
 export async function loadEnglish() {
   if (!isEn || READY) return;
-  build((await import("./en.js?v=202611281600")).EN);
+  build((await import("./en.js?v=202611281630")).EN);
 }
 
 const NUM = /^[\d.,:/\-+% ]+(?:[AP]M)?$/i;
