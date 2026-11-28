@@ -1,11 +1,11 @@
-import * as db from "./db.js?v=202611281630";
-import { DAYS, toMin, dur, monthDays, createEngine, readExport } from "./engine.js?v=202611281630";
-import { SECTIONS, CRITERIA } from "./applyForm.js?v=202611281630";
-import { LANG, LOCALE, setLang, startTranslation, tr, loadEnglish } from "./i18n.js?v=202611281630";
+import * as db from "./db.js?v=202611281700";
+import { DAYS, toMin, dur, monthDays, createEngine, readExport } from "./engine.js?v=202611281700";
+import { SECTIONS, CRITERIA } from "./applyForm.js?v=202611281700";
+import { LANG, LOCALE, setLang, startTranslation, tr, loadEnglish } from "./i18n.js?v=202611281700";
 await loadEnglish(); // English lines first, so nothing is drawn in Arabic and then swapped
-import { readSheets } from "./xlsx.js?v=202611281630";
-import * as P from "./punch.js?v=202611281630";
-import { scopeAs, scopeEval, scopeTodos, scopeLive, scopeCrm, decidesFor, bossesOf } from "./viewas.js?v=202611281630";
+import { readSheets } from "./xlsx.js?v=202611281700";
+import * as P from "./punch.js?v=202611281700";
+import { scopeAs, scopeEval, scopeTodos, scopeLive, scopeCrm, decidesFor, bossesOf } from "./viewas.js?v=202611281700";
 
 const PERM_TYPES = ["إذن تأخير", "إذن انصراف مبكر", "إذن خلال اليوم", "إجازة اعتيادية", "إجازة عارضة", "إجازة مرضية", "إجازة بدون مرتب"];
 const STATUSES = ["معتمد", "قيد المراجعة", "مرفوض"];
@@ -152,7 +152,7 @@ function errMsg(e) { const m0 = String(e?.message || e); for (const [re, txt] of
 // ---------------------------------------------------------------- boot / auth
 // GitHub Pages lets browsers keep the page for up to 10 minutes. If a newer
 // build is out, reload once so nobody has to press Ctrl+Shift+R.
-const BUILD = "202611281630";
+const BUILD = "202611281700";
 // A plain reload can come back from the browser's cache (GitHub Pages lets it keep
 // pages for 10 minutes), still on the old build. Asking for the page under a new
 // address skips that cache, so every file comes from the new build.
@@ -355,7 +355,6 @@ function render() {
   renderTabs();
   $("#who").textContent = ME.code && empBy(ME.code) ? `${nameOf(ME.code)} · ${ME.email || ""}` : ME.email || "";
   const set = new Set([S.meta.month, ...MONTHS]);
-  $("#month").innerHTML = opts([...set].sort().reverse().map((m) => [m, m.split("-").reverse().join(" / ")]), S.meta.month);
   $("#roleChips").innerHTML = (R.admin ? [["admin", "مدير النظام"]] : ROLES.filter(([r]) => ME.roles.includes(r))).map(([, l]) => `<span class="pill p-acc">${l}</span>`).join("") + (ME.code ? `<span class="pill p-mute">${esc(nameOf(ME.code))}</span>` : "");
   const views = { com, mycom, leads, crm, org, tasks, reports, home, inbox, field, live, actions, dash, mine, train, requests, daily, meet, weekly, recruit, upload, sum, trainees, pay, emp, content, set: settings };
   const warn = !db.portalReady && R.admin ? `<div class="banner">${icon("alert-triangle")}جداول بوابة الموظفين لسه مش ظاهرة. شغّل neon/002_portal.sql في Neon SQL Editor، وبعدين حدّث الـ schema cache من صفحة Data API.</div>` : "";
@@ -364,11 +363,17 @@ function render() {
   const [, label, , ic] = TABS.find(([k]) => k === tab);
   const title = ["home", "field", "live", "train"].includes(tab) ? `<h2 class="sr-only">${label}</h2>` : `<div class="page-title">${icon(ic)}<h2>${label}</h2></div>`;
   const vbar = VIEW ? `<div class="viewas" role="status">${icon("eye")}<span class="spacer">بتشوف البوابة زي <b>${esc(VIEW.name || (VIEW.code && nameOf(VIEW.code)) || VIEW.email)}</b> · عرض فقط<span class="wide-only">، مفيش أي تعديل بيتحفظ</span></span><button class="btn" id="viewExit">رجوع لحسابي</button></div>` : "";
-  $("#main").innerHTML = `${vbar}<section class="panel" aria-label="${label}">${title}${warn}${devWarn}${views[tab](S.meta.month)}</section>`;
+  $("#main").innerHTML = `${vbar}<section class="panel" aria-label="${label}">${title}${MONTH_TABS.includes(tab) ? monthBar() : ""}${warn}${devWarn}${views[tab](S.meta.month)}</section>`;
   document.title = `${label} | Everest Eco System`;
   tick();
   labelControls();
   if (fk) { const el = document.querySelector(fk); if (el) el.focus({ preventScroll: true }); }
+}
+// the pages that show a month's figures have their own month picker (it used to sit in the header)
+const MONTH_TABS = ["home", "dash", "daily", "mine", "requests", "meet", "sum", "pay"];
+function monthBar() {
+  const set = new Set([S.meta.month, ...MONTHS]);
+  return `<label class="month-pick"><span>الشهر</span><select data-month-pick aria-label="الشهر">${opts([...set].sort().reverse().map((m) => [m, m.split("-").reverse().join(" / ")]), S.meta.month)}</select></label>`;
 }
 // Inputs inside table cells get their name from the column header and the row's first cell.
 function labelControls() {
@@ -2930,8 +2935,9 @@ document.addEventListener("click", async (ev) => {
 });
 
 document.addEventListener("change", async (ev) => {
-  const t = ev.target, d = t.dataset; if (busy && t.id !== "month") return;
-  if (t.id === "month") { refresh(t.value); return; }
+  const t = ev.target, d = t.dataset; const picked = "monthPick" in d;
+  if (busy && t.id !== "month" && !picked) return;
+  if (t.id === "month" || picked) { refresh(t.value); return; }
   if (d.assignsel && t.value) { const to = t.value; act(() => db.crmAssign(Number(d.assignsel), to), `اتوزع على ${nameOf(to)}`); return; }
   if (t.id === "comImpFile") { const f = t.files[0]; t.value = ""; if (f) await comImportFile(f); return; }
   if (t.id === "comImpPaid") { if (COM_IMP) COM_IMP.paid = t.checked; return; }
