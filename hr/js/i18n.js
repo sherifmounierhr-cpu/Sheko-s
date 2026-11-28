@@ -4,8 +4,6 @@
 // title, toasts and dialogs) is swapped for its English line from en.js as it appears.
 // A text with no English line yet stays Arabic, so nothing ever breaks.
 // Data people typed (names, notes, inputs) is never touched.
-import { EN } from "./en.js?v=202611101500";
-
 const KEY = "hr-lang";
 export const LANG = (() => { try { return localStorage.getItem(KEY) === "en" ? "en" : "ar"; } catch { return "ar"; } })();
 export const isEn = LANG === "en";
@@ -30,14 +28,24 @@ function add(k, en) {
   const strict = (k.replace(/\{#?\}/g, "").match(/[؀-ۿ]/g) || []).length < 2;
   PATTERNS.push({ parts, en, len: k.length, strict, first: typeof parts[0] === "string" ? parts[0] : null });
 }
-for (const [ar, en] of Object.entries(EN)) {
-  let k = norm(ar), e = en;
-  // "{}" stuck to the start of a text is an icon drawn before it, not text
-  if (/^\{\}[؀-ۿ]/.test(k) && e.startsWith("{}")) { k = k.slice(2); e = e.slice(2); }
-  add(k, e);
-  if (/\S\{\}$/.test(k) && e.endsWith("{}")) add(k.slice(0, -2).trim(), e.slice(0, -2).trim());
+// the English lines are loaded only when English is on (en.js is large, Arabic users never need it)
+let READY = false;
+function build(EN) {
+  for (const [ar, en] of Object.entries(EN)) {
+    let k = norm(ar), e = en;
+    // "{}" stuck to the start of a text is an icon drawn before it, not text
+    if (/^\{\}[؀-ۿ]/.test(k) && e.startsWith("{}")) { k = k.slice(2); e = e.slice(2); }
+    add(k, e);
+    if (/\S\{\}$/.test(k) && e.endsWith("{}")) add(k.slice(0, -2).trim(), e.slice(0, -2).trim());
+  }
+  PATTERNS.sort((a, b) => b.len - a.len);
+  READY = true;
 }
-PATTERNS.sort((a, b) => b.len - a.len);
+// called once, before the page is drawn (app.js waits for it); does nothing in Arabic
+export async function loadEnglish() {
+  if (!isEn || READY) return;
+  build((await import("./en.js?v=202611281200")).EN);
+}
 
 const NUM = /^[\d.,:/\-+% ]+(?:[AP]M)?$/i;
 // how well a pattern fits a text: every way of filling the slots is tried, and the one
@@ -67,7 +75,7 @@ function fit(parts, s) {
 // ({1} {2} in the English reorder them); an Arabic slot with its own English line is translated too
 const CACHE = new Map();
 export function tr(text) {
-  if (!isEn || !text || !AR.test(text)) return text;
+  if (!isEn || !READY || !text || !AR.test(text)) return text;
   const k = norm(text), hit = EXACT.get(k) ?? CACHE.get(k);
   if (hit != null) return hit;
   const out = translate(k);
