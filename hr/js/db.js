@@ -1,7 +1,7 @@
 // Neon Auth + Neon Data API. Every read and write goes through row level
 // security in neon/schema.sql; the UI only hides what the database refuses.
-import { createClient, SupabaseAuthAdapter } from "./vendor/neon.js?v=202611281200";
-import { NEON_AUTH_URL, NEON_DATA_API_URL } from "./config.js?v=202611281200";
+import { createClient, SupabaseAuthAdapter } from "./vendor/neon.js?v=202611281430";
+import { NEON_AUTH_URL, NEON_DATA_API_URL } from "./config.js?v=202611281430";
 
 export const configured = Boolean(NEON_AUTH_URL && NEON_DATA_API_URL);
 
@@ -126,12 +126,20 @@ const get = async (query) => check(await query);
 export let portalReady = true;
 const soft = (p) => p.catch((e) => { if (/schema cache|does not exist|PGRST20/i.test(e.message)) { portalReady = false; return []; } throw e; });
 
+// Reads every row. The server returns at most 1000 rows per request: the first page
+// is asked alone (small tables stay one request), then the rest come three pages at a
+// time, so a month of punches is not a long chain of waiting requests.
 async function all(query) {
   const out = [];
-  for (let from = 0; ; from += 1000) {
-    const page = check(await query().range(from, from + 999));
-    out.push(...page);
-    if (page.length < 1000) return out;
+  const first = check(await query().range(0, 999));
+  out.push(...first);
+  if (first.length < 1000) return out;
+  for (let from = 1000; ; from += 3000) {
+    const pages = await Promise.all([0, 1, 2].map((i) => query().range(from + i * 1000, from + i * 1000 + 999).then(check)));
+    for (const page of pages) {
+      out.push(...page);
+      if (page.length < 1000) return out;
+    }
   }
 }
 
