@@ -1,11 +1,11 @@
-import * as db from "./db.js?v=202611281500";
-import { DAYS, toMin, dur, monthDays, createEngine, readExport } from "./engine.js?v=202611281500";
-import { SECTIONS, CRITERIA } from "./applyForm.js?v=202611281500";
-import { LANG, LOCALE, setLang, startTranslation, tr, loadEnglish } from "./i18n.js?v=202611281500";
+import * as db from "./db.js?v=202611281530";
+import { DAYS, toMin, dur, monthDays, createEngine, readExport } from "./engine.js?v=202611281530";
+import { SECTIONS, CRITERIA } from "./applyForm.js?v=202611281530";
+import { LANG, LOCALE, setLang, startTranslation, tr, loadEnglish } from "./i18n.js?v=202611281530";
 await loadEnglish(); // English lines first, so nothing is drawn in Arabic and then swapped
-import { readSheets } from "./xlsx.js?v=202611281500";
-import * as P from "./punch.js?v=202611281500";
-import { scopeAs, scopeEval, scopeTodos, scopeLive, scopeCrm, decidesFor, bossesOf } from "./viewas.js?v=202611281500";
+import { readSheets } from "./xlsx.js?v=202611281530";
+import * as P from "./punch.js?v=202611281530";
+import { scopeAs, scopeEval, scopeTodos, scopeLive, scopeCrm, decidesFor, bossesOf } from "./viewas.js?v=202611281530";
 
 const PERM_TYPES = ["إذن تأخير", "إذن انصراف مبكر", "إذن خلال اليوم", "إجازة اعتيادية", "إجازة عارضة", "إجازة مرضية", "إجازة بدون مرتب"];
 const STATUSES = ["معتمد", "قيد المراجعة", "مرفوض"];
@@ -152,7 +152,7 @@ function errMsg(e) { const m0 = String(e?.message || e); for (const [re, txt] of
 // ---------------------------------------------------------------- boot / auth
 // GitHub Pages lets browsers keep the page for up to 10 minutes. If a newer
 // build is out, reload once so nobody has to press Ctrl+Shift+R.
-const BUILD = "202611281500";
+const BUILD = "202611281530";
 // A plain reload can come back from the browser's cache (GitHub Pages lets it keep
 // pages for 10 minutes), still on the old build. Asking for the page under a new
 // address skips that cache, so every file comes from the new build.
@@ -251,7 +251,18 @@ async function refresh(month = S?.meta.month) {
   if (!S) skeleton();
   try {
     const LR = loadR();
-    [S, TR, REC, TODO] = await Promise.all([db.load(month, LR), db.loadTraining(LR).catch(() => null), (LR.admin || LR.recruiter) && (R.admin || R.recruiter) ? db.loadRecruit().catch(() => null) : null, db.loadTodos().catch(() => [])]);
+    // everything that doesn't depend on the page's own data is asked for in the same round
+    const [s0, tr0, rec0, todo0, dev0, crm0, com0, mycom0] = await Promise.all([
+      db.load(month, LR),
+      db.loadTraining(LR).catch(() => null),
+      (LR.admin || LR.recruiter) && (R.admin || R.recruiter) ? db.loadRecruit().catch(() => null) : null,
+      db.loadTodos().catch(() => []),
+      R.admin || R.uploader ? db.deviceStatus().catch(() => null) : null,
+      db.loadCrm().catch(() => null),
+      !VIEW && (R.commissions || R.commissions_view) ? db.loadCom().catch(() => null) : null,
+      !VIEW && ME.code ? db.myCommissions().catch(() => []) : [],
+    ]);
+    S = s0; TR = tr0; REC = rec0; TODO = todo0;
     if (ME.code && !VIEW && !RETRIED && !S.employees.some((e) => e.code === ME.code)) {
       RETRIED = true;
       const st = await db.client.rpc("hr_my_state").then((r) => r.data ?? r.error?.message).catch((e) => e.message);
@@ -267,20 +278,13 @@ async function refresh(month = S?.meta.month) {
     if (VIEW && !R.admin) ({ S, TR, REC, v: VSCOPE } = scopeAs(VIEW, S, TR, REC, VIEW.evalTeams));
     if (VSCOPE) TODO = scopeTodos(TODO, VSCOPE);
     E = createEngine(S, LAST);
-    // these four are independent, so they are asked for together
-    const [devNow, crmNow, comNow, myComNow] = await Promise.all([
-      R.admin || R.uploader ? db.deviceStatus().catch(() => null) : null,
-      db.loadCrm().catch(() => null),
-      !VIEW && (R.commissions || R.commissions_view) ? db.loadCom().catch(() => null) : null,
-      !VIEW && ME.code ? db.myCommissions().catch(() => []) : [],
-    ]);
-    DEV = devNow;
-    CRM = crmNow;
+    DEV = dev0;
+    CRM = crm0;
     if (CRM && VSCOPE) CRM = scopeCrm(CRM, VSCOPE, VIEW);
     R.crm = !!CRM && db.crmReady && (CRM.leads.some((l) => l.owner === ME.code) || ["sales", "lead"].includes(empBy(ME.code)?.position));
-    COM = comNow;
+    COM = com0;
     if (COM) comMe();
-    MYCOM = myComNow;
+    MYCOM = mycom0;
     R.mycom = MYCOM.length > 0;
     R.trainee = !!TR?.plans.some((p) => p.code === ME.code);
     R.mentor = !!TR?.plans.some((p) => p.mentor && p.mentor === ME.code && p.status === "active");
