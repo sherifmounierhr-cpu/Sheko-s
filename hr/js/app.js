@@ -1,11 +1,11 @@
-import * as db from "./db.js?v=202611281430";
-import { DAYS, toMin, dur, monthDays, createEngine, readExport } from "./engine.js?v=202611281430";
-import { SECTIONS, CRITERIA } from "./applyForm.js?v=202611281430";
-import { LANG, LOCALE, setLang, startTranslation, tr, loadEnglish } from "./i18n.js?v=202611281430";
+import * as db from "./db.js?v=202611281500";
+import { DAYS, toMin, dur, monthDays, createEngine, readExport } from "./engine.js?v=202611281500";
+import { SECTIONS, CRITERIA } from "./applyForm.js?v=202611281500";
+import { LANG, LOCALE, setLang, startTranslation, tr, loadEnglish } from "./i18n.js?v=202611281500";
 await loadEnglish(); // English lines first, so nothing is drawn in Arabic and then swapped
-import { readSheets } from "./xlsx.js?v=202611281430";
-import * as P from "./punch.js?v=202611281430";
-import { scopeAs, scopeEval, scopeTodos, scopeLive, scopeCrm, decidesFor, bossesOf } from "./viewas.js?v=202611281430";
+import { readSheets } from "./xlsx.js?v=202611281500";
+import * as P from "./punch.js?v=202611281500";
+import { scopeAs, scopeEval, scopeTodos, scopeLive, scopeCrm, decidesFor, bossesOf } from "./viewas.js?v=202611281500";
 
 const PERM_TYPES = ["إذن تأخير", "إذن انصراف مبكر", "إذن خلال اليوم", "إجازة اعتيادية", "إجازة عارضة", "إجازة مرضية", "إجازة بدون مرتب"];
 const STATUSES = ["معتمد", "قيد المراجعة", "مرفوض"];
@@ -152,7 +152,7 @@ function errMsg(e) { const m0 = String(e?.message || e); for (const [re, txt] of
 // ---------------------------------------------------------------- boot / auth
 // GitHub Pages lets browsers keep the page for up to 10 minutes. If a newer
 // build is out, reload once so nobody has to press Ctrl+Shift+R.
-const BUILD = "202611281430";
+const BUILD = "202611281500";
 // A plain reload can come back from the browser's cache (GitHub Pages lets it keep
 // pages for 10 minutes), still on the old build. Asking for the page under a new
 // address skips that cache, so every file comes from the new build.
@@ -286,6 +286,8 @@ async function refresh(month = S?.meta.month) {
     R.mentor = !!TR?.plans.some((p) => p.mentor && p.mentor === ME.code && p.status === "active");
     COMP = null;
     if (!tab || !visibleTabs().some(([k]) => k === tab)) tab = visibleTabs()[0][0];
+    // draw what we have now; the tab's own extra data follows and redraws the page
+    render();
     await beforeTab();
     render();
   } catch (e) { toast(errMsg(e), true); }
@@ -302,14 +304,18 @@ const visibleTabs = () => TABS.filter(([, , f]) => f(R));
 
 // data a tab needs beyond the month load
 async function beforeTab() {
-  if (tab === "field" && ME.code) await loadThreads("meetings", S.meetings.filter((m) => m.code === ME.code).map((m) => m.id));
-  if (tab === "live") await loadLive();
-  if (tab === "org") { await orgLoad(); if (R.admin) await evalLoad(); }
-  if (tab === "upload") { DEV = await db.deviceStatus().catch(() => null); if (R.admin) { NOPUNCH = await db.noPunch().catch(() => null); PDEV = await db.punchDevices().catch(() => null); } }
-  if (tab === "home" && ME.code && !VIEW) await punchLoad();
-  if (tab === "daily") PLIST = await db.punchList(S.meta.month).catch(() => null);
-  if (tab === "weekly" || tab === "reports" || tab === "trainees" || (tab === "home" && ME.code)) await evalLoad();
-  if (tab === "home" || tab === "actions") await loadThreads("actions", S.actions.map((a) => a.id));
+  // what this tab needs is asked for together, not one request after another
+  const job = (on, fn) => (on ? fn() : null);
+  await Promise.all([
+    job(tab === "field" && ME.code, () => loadThreads("meetings", S.meetings.filter((m) => m.code === ME.code).map((m) => m.id))),
+    job(tab === "live", () => loadLive()),
+    job(tab === "org", async () => { await orgLoad(); if (R.admin) await evalLoad(); }),
+    job(tab === "upload", async () => { DEV = await db.deviceStatus().catch(() => null); if (R.admin) { NOPUNCH = await db.noPunch().catch(() => null); PDEV = await db.punchDevices().catch(() => null); } }),
+    job(tab === "home" && ME.code && !VIEW, () => punchLoad()),
+    job(tab === "daily", async () => { PLIST = await db.punchList(S.meta.month).catch(() => null); }),
+    job(tab === "weekly" || tab === "reports" || tab === "trainees" || (tab === "home" && ME.code), () => evalLoad()),
+    job(tab === "home" || tab === "actions", () => loadThreads("actions", S.actions.map((a) => a.id))),
+  ]);
   if (tab === "inbox" && unread() && !VIEW) { const ids = NOTIF.filter((n) => !n.read_at).map((n) => n.id); db.markRead(ids).then(() => { const t = new Date().toISOString(); NOTIF.forEach((n) => (n.read_at ??= t)); renderTabs(); }).catch(() => {}); }
 }
 async function go(t) { tab = t; render(); await beforeTab(); render(); }
