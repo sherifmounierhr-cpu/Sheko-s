@@ -1,11 +1,11 @@
-import * as db from "./db.js?v=202611281730";
-import { DAYS, toMin, dur, monthDays, createEngine, readExport } from "./engine.js?v=202611281730";
-import { SECTIONS, CRITERIA } from "./applyForm.js?v=202611281730";
-import { LANG, LOCALE, setLang, startTranslation, tr, loadEnglish } from "./i18n.js?v=202611281730";
+import * as db from "./db.js?v=202611301200";
+import { DAYS, toMin, dur, monthDays, createEngine, readExport } from "./engine.js?v=202611301200";
+import { SECTIONS, CRITERIA } from "./applyForm.js?v=202611301200";
+import { LANG, LOCALE, setLang, startTranslation, tr, loadEnglish } from "./i18n.js?v=202611301200";
 await loadEnglish(); // English lines first, so nothing is drawn in Arabic and then swapped
-import { readSheets } from "./xlsx.js?v=202611281730";
-import * as P from "./punch.js?v=202611281730";
-import { scopeAs, scopeEval, scopeTodos, scopeLive, scopeCrm, decidesFor, bossesOf } from "./viewas.js?v=202611281730";
+import { readSheets } from "./xlsx.js?v=202611301200";
+import * as P from "./punch.js?v=202611301200";
+import { scopeAs, scopeEval, scopeTodos, scopeLive, scopeCrm, decidesFor, bossesOf } from "./viewas.js?v=202611301200";
 
 const PERM_TYPES = ["إذن تأخير", "إذن انصراف مبكر", "إذن خلال اليوم", "إجازة اعتيادية", "إجازة عارضة", "إجازة مرضية", "إجازة بدون مرتب"];
 const STATUSES = ["معتمد", "قيد المراجعة", "مرفوض"];
@@ -152,7 +152,7 @@ function errMsg(e) { const m0 = String(e?.message || e); for (const [re, txt] of
 // ---------------------------------------------------------------- boot / auth
 // GitHub Pages lets browsers keep the page for up to 10 minutes. If a newer
 // build is out, reload once so nobody has to press Ctrl+Shift+R.
-const BUILD = "202611281730";
+const BUILD = "202611301200";
 // A plain reload can come back from the browser's cache (GitHub Pages lets it keep
 // pages for 10 minutes), still on the old build. Asking for the page under a new
 // address skips that cache, so every file comes from the new build.
@@ -294,6 +294,7 @@ async function refresh(month = S?.meta.month) {
     render();
     await beforeTab();
     render();
+    startTour();
   } catch (e) { toast(errMsg(e), true); }
   finally { busy = false; $("#main").removeAttribute("aria-busy"); }
 }
@@ -425,6 +426,36 @@ function monthCal(e, ym) {
 const OPEN = new Map();
 document.addEventListener("toggle", (ev) => { const k = ev.target.dataset?.fold; if (k) OPEN.set(k, ev.target.open); }, true);
 const fold = (ik, title, body, open = false, extra = "") => { const [ic, key = ic] = ik.split("#"); return `<details class="fold" data-fold="${key}"${OPEN.get(key) ?? open ? " open" : ""}><summary>${icon(ic)}<span>${title}</span>${extra}${icon("chevron-down", "chev")}</summary><div class="body">${body}</div></details>`; };
+
+// A short walk through the home page, shown once on each device (and again if the browser forgets it).
+const TOUR_KEY = "hr-tour-1";
+const TOUR_STEPS = [
+  "ده مكانك. هنا بتشوف مستحقك وأرقامك، والمرتب مخفي لحد ما تضغط إظهار.",
+  "زرار سجّل تواجدي بيسجل حضورك. ولو عندك بصمة الموبايل، ابصم منها.",
+  "لو محتاج إذن أو إجازة، اضغط اطلب إذن أو إجازة.",
+  "الإشعارات وطلباتك في القايمة تحت، وباقي الصفحات في المزيد.",
+];
+let TOUR = -1;
+const tourSeen = () => { try { return localStorage.getItem(TOUR_KEY) === "1"; } catch { return true; } };
+const tourDone = () => { TOUR = -1; document.getElementById("tour")?.remove(); try { localStorage.setItem(TOUR_KEY, "1"); } catch { /* storage blocked: it may show again */ } };
+function startTour() {
+  if (tourSeen() || tab !== "home" || !ME?.code || VIEW || TOUR >= 0) return;
+  TOUR = 0; drawTour();
+}
+function tourStep(what) {
+  if (what === "skip") return tourDone();
+  if (TOUR < TOUR_STEPS.length - 1) { TOUR++; drawTour(); } else tourDone();
+}
+function drawTour() {
+  document.getElementById("tour")?.remove();
+  const last = TOUR === TOUR_STEPS.length - 1;
+  const box = document.createElement("section");
+  box.id = "tour"; box.className = "tour"; box.setAttribute("aria-label", "شرح سريع للصفحة");
+  box.innerHTML = `<p class="tour-step">${TOUR + 1} من ${TOUR_STEPS.length}</p><p class="tour-text">${esc(TOUR_STEPS[TOUR])}</p>
+    <div class="tour-nav"><button type="button" class="btn" data-tour="skip">تخطي</button><button type="button" class="btn primary" data-tour="next">${last ? "خلاص، فهمت" : "التالي"}</button></div>`;
+  document.body.appendChild(box);
+  box.querySelector("[data-tour='next']").focus({ preventScroll: true });
+}
 
 // the salary figures on the home page stay hidden until the person asks to see them (each time the app opens)
 let SHOW_PAY = false;
@@ -2766,6 +2797,7 @@ document.addEventListener("click", async (ev) => {
   const t = ev.target.closest("button"); if (!t || busy) return;
   const d = t.dataset;
   if (d.payEye !== undefined) { SHOW_PAY = !SHOW_PAY; render(); return; }
+  if (d.tour) { tourStep(d.tour); return; }
   if (d.tab || d.go) {
     const sheet = $("#moreSheet"); if (sheet.open) sheet.close();
     await go(d.tab || d.go);
