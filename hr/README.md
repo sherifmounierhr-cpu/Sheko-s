@@ -344,6 +344,23 @@ directly: every read and write goes through functions that check who is asking.
   "النهارده عيد ميلاد ..." among their tasks. The birth date comes from the national ID number or is entered
   by the admin or a person with "بيانات الموظفين".
 
+## New people on the fingerprint device (`neon/025_new_staff.sql`)
+
+The first time a punch code is seen, the date is kept (`device_codes`). Codes already there when the file
+is run count as old, so nobody existing is flagged. A new code stays on the list for 60 days, until its data is
+complete or someone dismisses it.
+
+- **The alert.** The admin and people with "بيانات الموظفين" see "فيه N موظفين جداد على جهاز البصمة محتاج
+  استكمال بياناته" among their tasks on the home page, and a number on the "بيانات الموظفين" tab.
+- **What counts as complete:** an employee row with a real name (not the default "موظف 123"), a salary, a
+  mobile number, and either experience or a training period.
+- **Completing (admin).** "استكمال" opens one form: name, job, team, hire date, salary, payment method,
+  mobile number, experience, and for no experience the training period (it starts the existing training plan).
+- **The registration link.** After the mobile number is saved, "جهّز رسالة واتساب" makes a fresh activation code
+  and a WhatsApp message with the portal link, the steps and the code. The admin taps "افتح واتساب" and sends it
+  (nothing is sent by the portal itself). The employee makes an account, enters the code, and completes their
+  own data from the card on the home page.
+
 ## "شوف شاشته" (admin preview)
 
 In الإعدادات, each user has a "شوف شاشته" button. The portal then shows
@@ -363,7 +380,7 @@ policy changes). The person's inbox comes from `hr_peek_notifications`
    `neon/007_todos.sql`, `neon/008_org.sql`, `neon/009_device.sql` and
    `neon/010_security.sql`, `neon/011_cv_leavers.sql`, `neon/012_crm.sql`,
    `neon/013_admin.sql`, `neon/014_commissions.sql`, `neon/015_com_import.sql`,
-   `neon/016_identity.sql`, `neon/017_com_deductions.sql`, `neon/018_org_view.sql`, `neon/019_no_punch.sql`, `neon/020_com_vat.sql`, `neon/021_mobile_punch.sql`, `neon/022_fast_months.sql`, `neon/023_positions.sql` and `neon/024_employee_data.sql`
+   `neon/016_identity.sql`, `neon/017_com_deductions.sql`, `neon/018_org_view.sql`, `neon/019_no_punch.sql`, `neon/020_com_vat.sql`, `neon/021_mobile_punch.sql`, `neon/022_fast_months.sql`, `neon/023_positions.sql`, `neon/024_employee_data.sql` and `neon/025_new_staff.sql`
    (all safe to re-run).
    For the public application form, allow anonymous access in the Data API
    settings so the `anonymous` role exists, then re-run 004.
@@ -421,6 +438,7 @@ neon/021_mobile_punch.sql    punching from the phone: passkey (Face ID / fingerp
 neon/022_fast_months.sql     faster list of months with punches
 neon/023_positions.sql       sales manager and company owner positions; positions can be marked no-punch
 neon/024_employee_data.sql   mobile number, national ID, photos and birth date per employee; birthdays
+neon/025_new_staff.sql       new codes on the fingerprint device, to complete their data
 tools/device/          office PC program that reads the fingerprint device (pyzk)
 tools/report/weekly.mjs     builds and sends the Thursday emails
 hr/apply.html        public job application (no login)

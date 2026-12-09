@@ -1,7 +1,7 @@
 // Neon Auth + Neon Data API. Every read and write goes through row level
 // security in neon/schema.sql; the UI only hides what the database refuses.
-import { createClient, SupabaseAuthAdapter } from "./vendor/neon.js?v=202612091900";
-import { NEON_AUTH_URL, NEON_DATA_API_URL } from "./config.js?v=202612091900";
+import { createClient, SupabaseAuthAdapter } from "./vendor/neon.js?v=202612092100";
+import { NEON_AUTH_URL, NEON_DATA_API_URL } from "./config.js?v=202612092100";
 
 export const configured = Boolean(NEON_AUTH_URL && NEON_DATA_API_URL);
 
@@ -51,7 +51,7 @@ const raw = configured
 // read) still go through, with the admin's own permissions.
 let readOnly = false;
 export const READ_ONLY_MSG = "وضع العرض فقط: مينفعش تعدّل وانت شايف شاشة حد تاني";
-const READ_RPCS = new Set(["hr_device_status", "hr_org_chart", "hr_punch_months", "hr_last_punch_day", "hr_my_pay", "hr_quiz_list", "hr_eval_week", "hr_eval_open", "hr_roles", "hr_peek_notifications", "hr_my_state", "hr_emp_profile", "hr_app_cv", "hr_lead_contacts", "hr_com_people", "hr_my_commissions", "hr_com_file", "hr_no_punch", "hr_punch_state", "hr_punch_devices", "hr_punch_list", "hr_punch_photo", "hr_profile_get", "hr_profile_image", "hr_profiles_status", "hr_birthdays"]);
+const READ_RPCS = new Set(["hr_device_status", "hr_org_chart", "hr_punch_months", "hr_last_punch_day", "hr_my_pay", "hr_quiz_list", "hr_eval_week", "hr_eval_open", "hr_roles", "hr_peek_notifications", "hr_my_state", "hr_emp_profile", "hr_app_cv", "hr_lead_contacts", "hr_com_people", "hr_my_commissions", "hr_com_file", "hr_no_punch", "hr_punch_state", "hr_punch_devices", "hr_punch_list", "hr_punch_photo", "hr_profile_get", "hr_profile_image", "hr_profiles_status", "hr_birthdays", "hr_new_staff"]);
 const refuse = () => { throw Object.assign(new Error(READ_ONLY_MSG), { readOnly: true }); };
 export function setReadOnly(on) { readOnly = !!on; }
 export const isReadOnly = () => readOnly;
@@ -327,6 +327,9 @@ export async function profileGet(code) { return check(await client.rpc("hr_profi
 export async function profileImage(code, kind) { return check(await client.rpc("hr_profile_image", { p_code: code, p_kind: kind })); }
 export async function profilesStatus() { return check(await client.rpc("hr_profiles_status")) || []; }
 export async function birthdays(ahead = 1) { return check(await client.rpc("hr_birthdays", { p_ahead: ahead })); }
+// people who just appeared on the fingerprint device and still need their data (neon/025_new_staff.sql)
+export async function newStaff() { return check(await client.rpc("hr_new_staff")) || []; }
+export async function newStaffDismiss(code) { check(await client.rpc("hr_new_staff_dismiss", { p_code: code })); }
 export async function profileSave(f) {
   check(await client.rpc("hr_profile_save", { p_phone: f.phone || null, p_national_id: f.nid || null, p_birth: f.birth || null, p_photo: f.photo || null, p_id_front: f.front || null, p_id_back: f.back || null, p_consent: !!f.consent }));
 }

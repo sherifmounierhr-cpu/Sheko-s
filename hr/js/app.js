@@ -1,12 +1,12 @@
-import * as db from "./db.js?v=202612091900";
-import { DAYS, toMin, dur, monthDays, createEngine, readExport } from "./engine.js?v=202612091900";
-import { SECTIONS, CRITERIA } from "./applyForm.js?v=202612091900";
-import { LANG, LOCALE, setLang, startTranslation, tr, loadEnglish } from "./i18n.js?v=202612091900";
+import * as db from "./db.js?v=202612092100";
+import { DAYS, toMin, dur, monthDays, createEngine, readExport } from "./engine.js?v=202612092100";
+import { SECTIONS, CRITERIA } from "./applyForm.js?v=202612092100";
+import { LANG, LOCALE, setLang, startTranslation, tr, loadEnglish } from "./i18n.js?v=202612092100";
 await loadEnglish(); // English lines first, so nothing is drawn in Arabic and then swapped
-import { readSheets } from "./xlsx.js?v=202612091900";
-import * as P from "./punch.js?v=202612091900";
-import { shrink } from "./photo.js?v=202612091900";
-import { scopeAs, scopeEval, scopeTodos, scopeLive, scopeCrm, decidesFor, bossesOf } from "./viewas.js?v=202612091900";
+import { readSheets } from "./xlsx.js?v=202612092100";
+import * as P from "./punch.js?v=202612092100";
+import { shrink } from "./photo.js?v=202612092100";
+import { scopeAs, scopeEval, scopeTodos, scopeLive, scopeCrm, decidesFor, bossesOf } from "./viewas.js?v=202612092100";
 
 const PERM_TYPES = ["إذن تأخير", "إذن انصراف مبكر", "إذن خلال اليوم", "إجازة اعتيادية", "إجازة عارضة", "إجازة مرضية", "إجازة بدون مرتب"];
 const STATUSES = ["معتمد", "قيد المراجعة", "مرفوض"];
@@ -159,7 +159,7 @@ function errMsg(e) { const m0 = String(e?.message || e); for (const [re, txt] of
 // ---------------------------------------------------------------- boot / auth
 // GitHub Pages lets browsers keep the page for up to 10 minutes. If a newer
 // build is out, reload once so nobody has to press Ctrl+Shift+R.
-const BUILD = "202612091900";
+const BUILD = "202612092100";
 // A plain reload can come back from the browser's cache (GitHub Pages lets it keep
 // pages for 10 minutes), still on the old build. Asking for the page under a new
 // address skips that cache, so every file comes from the new build.
@@ -259,7 +259,7 @@ async function refresh(month = S?.meta.month) {
   try {
     const LR = loadR();
     // everything that doesn't depend on the page's own data is asked for in the same round
-    const [s0, tr0, rec0, todo0, dev0, crm0, com0, mycom0] = await Promise.all([
+    const [s0, tr0, rec0, todo0, dev0, crm0, com0, mycom0, ns0] = await Promise.all([
       db.load(month, LR),
       db.loadTraining(LR).catch(() => null),
       (LR.admin || LR.recruiter) && (R.admin || R.recruiter) ? db.loadRecruit().catch(() => null) : null,
@@ -268,7 +268,9 @@ async function refresh(month = S?.meta.month) {
       db.loadCrm().catch(() => null),
       !VIEW && (R.commissions || R.commissions_view) ? db.loadCom().catch(() => null) : null,
       !VIEW && ME.code ? db.myCommissions().catch(() => []) : [],
+      !VIEW && (R.admin || R.emp_docs) ? db.newStaff().catch(() => null) : null,
     ]);
+    NEWSTAFF = ns0;
     S = s0; TR = tr0; REC = rec0; TODO = todo0;
     if (ME.code && !VIEW && !RETRIED && !S.employees.some((e) => e.code === ME.code)) {
       RETRIED = true;
@@ -340,7 +342,7 @@ async function go(t) { tab = t; render(); await beforeTab(); render(); }
 function renderTabs() {
   if (!S) return;
   const newApps = REC?.apps.filter((a) => a.status === "new").length || 0;
-  const badges = { recruit: newApps ? `<span class="badge" aria-label="${newApps} طلب جديد">${newApps}</span>` : "", requests: badge(), inbox: unread() ? `<span class="badge" aria-label="${unread()} جديد">${unread()}</span>` : "", actions: actBadge(), live: meetBadge() };
+  const badges = { recruit: newApps ? `<span class="badge" aria-label="${newApps} طلب جديد">${newApps}</span>` : "", requests: badge(), inbox: unread() ? `<span class="badge" aria-label="${unread()} جديد">${unread()}</span>` : "", actions: actBadge(), live: meetBadge(), empdata: NEWSTAFF?.length && !VIEW ? `<span class="badge" aria-label="${NEWSTAFF.length} جديد">${NEWSTAFF.length}</span>` : "" };
   const vis = visibleTabs();
   const item = ([k, l, , ic], short) => `<button class="nav-item" data-tab="${k}"${k === tab ? ' aria-current="page"' : ""}>${icon(ic)}<span>${short || l}</span>${badges[k] || ""}</button>`;
   const groups = GROUPS.map(([g, gl]) => { const list = vis.filter((t) => t[4] === g); return list.length ? `<div class="nav-group" role="group" aria-label="${gl}"><h2>${gl}</h2>${list.map((t) => item(t)).join("")}</div>` : ""; }).join("");
@@ -439,6 +441,77 @@ const fold = (ik, title, body, open = false, extra = "") => { const [ic, key = i
 
 // Personal data (neon/024_employee_data.sql). An employee completes their own from the home page;
 // the admin and anyone with "بيانات الموظفين" see everyone's on their own page.
+// New people on the fingerprint device (neon/025_new_staff.sql): the list, completing their data, and
+// the registration link sent on WhatsApp. Completing (salary, training, invite) is the admin's; the
+// people with "بيانات الموظفين" see the list and fill the personal data.
+let NEWSTAFF = null, NSOPEN = "", NSWA = null;
+function newStaffCard() {
+  if (NEWSTAFF === null) return "";
+  if (!NEWSTAFF.length) return `<div class="card"><h2>${icon("fingerprint")}موظفين جدد على جهاز البصمة</h2><p class="note">مفيش موظف جديد محتاج استكمال دلوقتي.</p></div>`;
+  const miss = (x) => [!x.has_employee ? "لسه مش موظف" : "", x.has_employee && !x.has_name ? "الاسم" : "", !x.has_salary ? "المرتب" : "", !x.has_phone ? "الموبايل" : "",
+    x.has_employee && x.experience !== "experienced" && !x.has_training ? "الخبرة أو التدريب" : ""].filter(Boolean).map((t) => `<span class="pill p-warn">${t}</span>`).join(" ");
+  const rows = NEWSTAFF.map((x) => `<tr><td>${esc(x.code)}</td><td>${esc(x.has_name ? x.name : "-")}</td><td>${fmtDate(String(x.first_seen).slice(0, 10))}</td><td>${miss(x)}</td>
+    <td><div class="row nowrap">${R.admin ? `<button type="button" class="btn sm primary" data-ns="${esc(x.code)}">${icon("pencil")}استكمال</button>` : ""}<button type="button" class="btn sm" data-nsx="${esc(x.code)}">تجاهل</button></div></td></tr>`).join("");
+  return `<div class="card"><h2>${icon("fingerprint")}موظفين جدد على جهاز البصمة <span class="pill p-warn">${NEWSTAFF.length}</span></h2>
+    <p class="note">النظام اكتشف أكواد جديدة على الجهاز. ${R.admin ? "دوس (استكمال) وكمّل الاسم والمرتب والموبايل، ولو مفيش خبرة حدد مدة التدريب، وبعدها ابعتله رابط التسجيل على واتساب." : "الأدمن هو اللي بيكمّل المرتب ومدة التدريب. تقدر تسجل الموبايل والبيانات الشخصية من الجدول اللي تحت."} (كود مش موظف؟ دوس تجاهل.)</p>
+    <div class="tbl flat"><table><thead><tr><th>الكود</th><th>الاسم</th><th>ظهر على الجهاز</th><th>الناقص</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+}
+function nsPanel() {
+  if (!R.admin || !NSOPEN) return "";
+  const code = NSOPEN, row = (NEWSTAFF || []).find((x) => x.code === code), e = empBy(code);
+  const name = e?.name?.trim() && !/^موظف [0-9A-Za-z]+$/.test(e.name.trim()) ? e.name.trim() : "";
+  const fresh = (e?.experience || row?.experience) === "fresh";
+  const since = row ? String(row.first_seen).slice(0, 10) : today();
+  const wa = NSWA?.code === code ? `<div class="banner ok">${icon("check")}<span class="spacer">الرسالة جاهزة. دوس (افتح واتساب) وابعتها بنفسك.</span>
+    <a class="btn primary" href="${esc(NSWA.url)}" target="_blank" rel="noopener">${icon("external-link")}افتح واتساب</a><button type="button" class="btn" data-nscopy>${icon("copy")}نسخ الرسالة</button></div>` : "";
+  return `<section class="card" id="nsPanel" aria-label="استكمال بيانات ${esc(code)}"><h2>${icon("user-check")}استكمال بيانات ${esc(name || code)} <span class="note">(${esc(code)})</span></h2>
+    <form class="add" id="nsForm" data-code="${esc(code)}" autocomplete="off">
+      <label>الاسم<input type="text" name="name" required value="${esc(name)}"></label>
+      <label>الوظيفة<input type="text" name="job" value="${esc(e?.job || "")}"></label>
+      <label>الفريق<select name="teamId">${opts(S.teams.map((t) => [t.id, t.name]), e?.teamId ?? "", "بدون فريق")}</select></label>
+      <label>تاريخ التعيين<input type="date" name="hireDate" value="${esc(e?.hireDate || since)}"></label>
+      <label>المرتب<input type="number" name="salary" min="0" step="50" placeholder="${row?.has_salary ? "متسجل" : ""}"></label>
+      <label>طريقة الصرف<select name="pay">${opts([["bank", "بنك"], ["cash", "نقدي"]], e?.pay || "bank")}</select></label>
+      <label>رقم الموبايل<input type="tel" name="phone" inputmode="tel" placeholder="01012345678"></label>
+      <fieldset class="wide choice"><legend>عنده خبرة في المبيعات العقارية؟</legend>
+        <label><input type="radio" name="experience" value="experienced" required${(e?.experience || row?.experience) === "experienced" ? " checked" : ""}> أيوة، خبرة</label>
+        <label><input type="radio" name="experience" value="fresh"${fresh ? " checked" : ""}> لأ، بدون خبرة (يدخل فترة تدريب)</label></fieldset>
+      <fieldset class="wide meetbox" id="nsTrainBox"${fresh && !row?.has_training ? "" : " hidden disabled"}><legend>فترة التدريب</legend><div class="add">
+        <label>مدة التدريب (يوم)<input type="number" name="days" min="7" max="180" value="${esc(N0(E.st.trainDays) || 30)}" required></label>
+        <label>استبيان متابعة كل (يوم)<input type="number" name="every" min="3" max="31" value="${esc(N0(E.st.trainEvery) || 7)}" required></label>
+        <label>المدرب<select name="mentor">${empOpts("", "من غير مدرب", S.employees.filter((x) => x.active !== false && x.code !== code))}</select></label>
+        <label class="wide">هدف التدريب<input type="text" name="goals" maxlength="300" placeholder="مثال: يحفظ مشاريع الساحل ويقفل أول حجز"></label></div></fieldset>
+      <div><button class="btn primary" type="submit">حفظ البيانات</button> <button type="button" class="btn" data-nsclose>إغلاق</button></div></form>
+    <div class="row"><button type="button" class="btn" data-nswa="${esc(code)}">${icon("phone")}جهّز رسالة واتساب برابط التسجيل</button>
+      <span class="note">بعد ما تحفظ الموبايل. الكود بيتعمل جديد في كل مرة.</span></div>${wa}</section>`;
+}
+function waText(name, token) {
+  const url = location.origin + location.pathname.replace(/[^/]*$/, "");
+  return ["أهلاً" + (name ? " " + name : "") + "،", "تم إضافتك على بوابة Everest Eco System.", "1) افتح الرابط: " + url, "2) اعمل حساب جديد بإيميلك", "3) ادخل كود التفعيل: " + token,
+    "4) كمّل بياناتك وارفع صورتك وصورة بطاقتك."].join("\n");
+}
+async function nsWhatsApp(code) {
+  const p = await db.profileGet(code);
+  if (!p?.phone) { toast("سجّل رقم الموبايل الأول، وبعدين جهّز الرسالة", true); return; }
+  const token = await db.createInvite(code, []);
+  const e = empBy(code), name = e?.name?.trim() && !/^موظف [0-9A-Za-z]+$/.test(e.name.trim()) ? e.name.trim() : "";
+  const text = waText(name || "", token);
+  NSWA = { code, text, url: `https://wa.me/20${p.phone.replace(/^0/, "")}?text=${encodeURIComponent(text)}` };
+}
+function nsSubmit(f, v) {
+  const code = f.dataset.code, fresh = v.experience === "fresh", ex = S.employees.find((x) => x.code === code);
+  if (!v.name.trim()) { toast("اكتب الاسم", true); return; }
+  if (fresh && !db.trainingReady) { toast("شغّل neon/003_training.sql الأول عشان التدريب يشتغل", true); return; }
+  act(async () => {
+    if (!ex) await db.addEmployee(code, v.name.trim(), v.teamId, { hireDate: v.hireDate, experience: v.experience, job: v.job?.trim() });
+    else for (const [field, val] of [["name", v.name.trim()], ["teamId", v.teamId], ["job", v.job?.trim()], ["hireDate", v.hireDate], ["experience", v.experience]]) if (val) await db.updateEmployee(code, field, val);
+    if (v.salary !== "") await db.updateEmployee(code, "salary", v.salary);
+    await db.updateEmployee(code, "pay", v.pay);
+    if (v.phone.trim()) await db.profileAdminSave(code, { phone: v.phone.trim() });
+    if (fresh && !TR?.plans?.some((p) => p.code === code)) await db.startTraining(code, v.hireDate || today(), v.days, v.every, v.mentor, v.goals);
+  }, fresh ? "اتكملت بيانات الموظف وبدأت فترة تدريبه" : "اتكملت بيانات الموظف");
+}
+
 // Birthdays: the person's own greeting, and the reminder for their managers (the day before and the day itself)
 let BDAY = null;
 const bdayKey = () => `hr-bday-${BDAY?.today || ""}`;
@@ -524,12 +597,13 @@ function profPanel() {
       <div class="row"><button type="submit" class="btn primary">حفظ</button></div><p class="note" id="profAdminMsg" role="status"></p></form></section>`;
 }
 function empdata() {
-  if (PSTAT === null) return empty("lock", "الصفحة دي لسه مش جاهزة", "شغّل neon/024_employee_data.sql في Neon الأول، وبعدين حدّث الصفحة.");
+  const staff = newStaffCard() + nsPanel();
+  if (PSTAT === null) return staff + empty("lock", "الصفحة دي لسه مش جاهزة", "شغّل neon/024_employee_data.sql في Neon الأول، وبعدين حدّث الصفحة.");
   const ok = (b) => (b ? '<span class="pill p-ok">متسجل</span>' : '<span class="pill p-mute">ناقص</span>');
   const done = PSTAT.filter((x) => x.has_phone && x.has_nid && x.has_birth && x.has_photo && x.has_id).length;
   const rows = PSTAT.map((x) => `<tr${PROFSEL === x.code ? ' class="dirty"' : ""}><td>${esc(x.code)}</td><td>${esc(x.name)}</td><td>${ok(x.has_phone)}</td><td>${ok(x.has_nid)}</td><td>${ok(x.has_birth)}</td><td>${ok(x.has_photo)}</td><td>${ok(x.has_id)}</td>
     <td><button type="button" class="btn sm" data-pf="${esc(x.code)}">${icon("pencil")}فتح</button></td></tr>`).join("");
-  return `<p class="note">${done} من ${PSTAT.length} موظف كملوا بياناتهم. الرقم القومي وصور البطاقات بتتشاف من الصفحة دي بس، وكل مرة حد يفتح صورة بطاقة بتتسجل.</p>
+  return `${staff}<p class="note">${done} من ${PSTAT.length} موظف كملوا بياناتهم. الرقم القومي وصور البطاقات بتتشاف من الصفحة دي بس، وكل مرة حد يفتح صورة بطاقة بتتسجل.</p>
     <div class="tbl"><table><thead><tr><th>الكود</th><th>الاسم</th><th>الموبايل</th><th>الرقم القومي</th><th>تاريخ الميلاد</th><th>الصورة الشخصية</th><th>صورة البطاقة</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>${profPanel()}`;
 }
 
@@ -709,6 +783,7 @@ const todoForm = (id, code, pick = "") => `<form class="todo-add" id="${id}" dat
 function autoTasks() {
   const out = [], add = (ic, text, go) => out.push({ ic, text, go });
   if (!VIEW) for (const b of BDAY?.team || []) add("gift", b.days === 0 ? `النهارده عيد ميلاد ${b.name}، ابعتله تهنئة` : `بكره عيد ميلاد ${b.name}، جهّز له تهنئة`);
+  if (!VIEW && NEWSTAFF?.length) add("fingerprint", `${NEWSTAFF.length === 1 ? "فيه موظف جديد" : `فيه ${NEWSTAFF.length} موظفين جداد`} على جهاز البصمة محتاج استكمال بياناته`, "empdata");
   if (R.admin || R.manager) {
     const n = S.perms.filter((p) => p.rawStatus === "pending" && canDecide(p)).length;
     if (n) add("clipboard-check", `${n} ${n === 1 ? "طلب إذن أو إجازة مستني" : "طلبات أذونات وإجازات مستنية"} قرارك`, "requests");
@@ -2909,6 +2984,11 @@ document.addEventListener("click", async (ev) => {
   const d = t.dataset;
   if (d.payEye !== undefined) { SHOW_PAY = !SHOW_PAY; render(); return; }
   if (d.bdayHide !== undefined) { try { localStorage.setItem(bdayKey(), "1"); } catch { /* storage blocked */ } render(); return; }
+  if (d.ns) { NSOPEN = d.ns; NSWA = null; render(); $("#nsPanel")?.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
+  if (d.nsclose !== undefined) { NSOPEN = ""; NSWA = null; render(); return; }
+  if (d.nsx) { if (await ask(`تشيل الكود ${d.nsx} من القايمة؟`, "استخدمها لكود مش موظف (كود تجربة مثلاً). مش هتظهر القايمة دي تاني للكود ده.", "شيله")) act(async () => { await db.newStaffDismiss(d.nsx); if (NSOPEN === d.nsx) NSOPEN = ""; }, "اتشال من القايمة"); return; }
+  if (d.nswa) { try { await nsWhatsApp(d.nswa); } catch (e) { toast(errMsg(e), true); } render(); return; }
+  if (d.nscopy !== undefined) { try { await navigator.clipboard.writeText(NSWA.text); toast("اتنسخت الرسالة"); } catch { toast("مقدرتش أنسخ. افتح واتساب من الزرار", true); } return; }
   if (d.pf) { await profileOpen(d.pf); render(); return; }
   if (d.pimg) { try { PROFIMG[d.pimg] = (await db.profileImage(...d.pimg.split("|"))) || ""; } catch (e) { toast(errMsg(e), true); } render(); return; }
   if (d.tour) { tourStep(d.tour); return; }
@@ -3182,6 +3262,12 @@ document.addEventListener("change", async (ev) => {
     if (on) $("#empForm [name=days]").focus();
     return;
   }
+  if (t.form?.id === "nsForm" && t.name === "experience") {
+    const box = $("#nsTrainBox"), on = t.value === "fresh";
+    box.hidden = !on; box.disabled = !on;
+    if (on) $("#nsForm [name=days]").focus();
+    return;
+  }
   if (t.form?.id === "quizForm" && QUIZ && !QUIZ.result) { QUIZ.answers[Number(t.name.slice(1))] = Number(t.value); const n = t.form.querySelector(".row .note"); if (n) n.textContent = `${Object.keys(QUIZ.answers).length} من ${QUIZ.data.questions.length} متجاوب`; return; }
   if (d.vid) { const v = t.type === "checkbox" ? t.checked : d.f === "period_n" ? Math.max(1, Number(t.value) || 1) : t.value.trim() || null; if (d.f === "title" && !v) { toast("الفيديو لازم يكون ليه اسم", true); render(); return; } act(() => db.updateVideo(Number(d.vid), { [d.f]: v }), "اتحفظ"); return; }
   if (d.qz) { const q = quizOf(Number(d.qz)); act(() => db.saveQuiz(q.video, { ...q, [d.f]: Number(t.value) }), "اتحفظ"); return; }
@@ -3201,6 +3287,7 @@ document.addEventListener("submit", async (ev) => {
   if (f.id === "loginForm") return login(v);
   if (f.id === "profForm") { await profileSubmit(f); return; }
   if (f.id === "profAdminForm") { await profileAdminSubmit(f); return; }
+  if (f.id === "nsForm") { nsSubmit(f, v); return; }
   if (f.id === "inviteForm") {
     const err = $("#invErr"), btn = f.querySelector("button[type=submit]"); err.textContent = ""; btn.disabled = true;
     try { const name = await db.redeemInvite(v.token); if (name) { toast(`أهلاً ${name}، حسابك اتفعل`); setTimeout(() => location.reload(), 800); return; } err.textContent = "الكود غلط أو اتستخدم قبل كده أو انتهى. اطلب كود جديد من الإدارة."; }
