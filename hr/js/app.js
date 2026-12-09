@@ -1,18 +1,19 @@
-import * as db from "./db.js?v=202612091400";
-import { DAYS, toMin, dur, monthDays, createEngine, readExport } from "./engine.js?v=202612091400";
-import { SECTIONS, CRITERIA } from "./applyForm.js?v=202612091400";
-import { LANG, LOCALE, setLang, startTranslation, tr, loadEnglish } from "./i18n.js?v=202612091400";
+import * as db from "./db.js?v=202612091700";
+import { DAYS, toMin, dur, monthDays, createEngine, readExport } from "./engine.js?v=202612091700";
+import { SECTIONS, CRITERIA } from "./applyForm.js?v=202612091700";
+import { LANG, LOCALE, setLang, startTranslation, tr, loadEnglish } from "./i18n.js?v=202612091700";
 await loadEnglish(); // English lines first, so nothing is drawn in Arabic and then swapped
-import { readSheets } from "./xlsx.js?v=202612091400";
-import * as P from "./punch.js?v=202612091400";
-import { scopeAs, scopeEval, scopeTodos, scopeLive, scopeCrm, decidesFor, bossesOf } from "./viewas.js?v=202612091400";
+import { readSheets } from "./xlsx.js?v=202612091700";
+import * as P from "./punch.js?v=202612091700";
+import { shrink } from "./photo.js?v=202612091700";
+import { scopeAs, scopeEval, scopeTodos, scopeLive, scopeCrm, decidesFor, bossesOf } from "./viewas.js?v=202612091700";
 
 const PERM_TYPES = ["إذن تأخير", "إذن انصراف مبكر", "إذن خلال اليوم", "إجازة اعتيادية", "إجازة عارضة", "إجازة مرضية", "إجازة بدون مرتب"];
 const STATUSES = ["معتمد", "قيد المراجعة", "مرفوض"];
 const MEET_KINDS = ["اجتماع مع عميل خارج المكتب", "معاينة موقع مع عميل", "اجتماع مع عميل في المكتب", "مأمورية عمل", "معرض / إيفنت"];
 const RESULTS = ["حجز / تعاقد", "مهتم", "متابعة لاحقة", "غير مهتم", "لم يحضر العميل"];
 const SOURCES = ["فيسبوك", "إنستجرام", "جوجل", "تيك توك", "واتساب", "ترشيح (ريفرال)", "مكالمة واردة", "زيارة مباشرة", "معرض"];
-const ROLES = [["admin", "مدير النظام"], ["viewall", "يشوف الشركة كلها"], ["approveall", "يوافق على الشركة كلها"], ["pay", "المرتبات"], ["leads_assign", "توزيع الليدز"], ["uploader", "رفع البصمة"], ["meetings", "الاجتماعات"], ["manager", "مدير"], ["recruiter", "التوظيف"], ["evaluator", "التقييم الأسبوعي"], ["org_view", "يشوف الهيكل"]];
+const ROLES = [["admin", "مدير النظام"], ["viewall", "يشوف الشركة كلها"], ["approveall", "يوافق على الشركة كلها"], ["pay", "المرتبات"], ["leads_assign", "توزيع الليدز"], ["uploader", "رفع البصمة"], ["meetings", "الاجتماعات"], ["manager", "مدير"], ["recruiter", "التوظيف"], ["evaluator", "التقييم الأسبوعي"], ["org_view", "يشوف الهيكل"], ["emp_docs", "بيانات الموظفين"]];
 const KIND_AR = { penalty: "جزاء", warning: "إنذار", bonus: "منحة استثنائية" };
 const ACT_ST = { pending: "قيد المراجعة", approved: "معتمد", rejected: "مرفوض", cancelled: "ملغي" };
 const CHECK_KINDS = [["office", "في المكتب"], ["meeting", "اجتماع مع عميل"], ["site", "معاينة / موقع مشروع"], ["other", "مأمورية / أخرى"], ["leave", "مغادرة"]];
@@ -46,6 +47,7 @@ const TABS = [
   ["com", "العمولات", (r) => (r.commissions || r.commissions_view) && !VIEW, "receipt", "admin", "العمولات"],
   ["pay", "المرتبات", (r) => r.admin || r.pay, "cash", "admin", "المرتبات"],
   ["emp", "الموظفين", (r) => r.admin, "users", "admin", "الموظفين"],
+  ["empdata", "بيانات الموظفين", (r) => r.admin || r.emp_docs, "lock", "admin", "بيانات الموظفين"],
   ["content", "محتوى التدريب", (r) => r.admin, "video", "admin", "التدريب"],
   ["set", "الإعدادات والفرق", (r) => r.admin, "settings", "admin", "الإعدادات"],
 ];
@@ -147,12 +149,17 @@ const CRM_ERR = [[/section hidden/, "الجزء ده مقفول عليك. الم
   [/bad challenge/, "الطلب اتأخر. دوس (ابصم دلوقتي) تاني."], [/not verified/, "الموبايل ماتأكدش منك. جرب تاني ببصمة الوش أو الإصبع."], [/bad signature|bad origin|bad key/, "الموبايل ده مش المتسجل لحسابك. سجّل موبايلك من جديد أو كلم الإدارة."],
   [/bad photo/, "صورة السيلفي ماتاخدتش. اسمح للكاميرا وجرب تاني."],
   [/lead closed/, "العميل ده اتقفل."], [/no such employee/, "الموظف ده مش موجود أو ساب الشغل."]];
+CRM_ERR.push(
+  [/no consent/, "لازم توافق على تسجيل البيانات الأول."], [/bad phone/, "رقم الموبايل مش مظبوط. اكتبه زي 01012345678."],
+  [/bad national id/, "الرقم القومي مش مظبوط (لازم 14 رقم)."], [/birth mismatch/, "تاريخ الميلاد مش مطابق للرقم القومي."],
+  [/bad birth date/, "تاريخ الميلاد مش مظبوط."], [/bad id photo/, "صورة البطاقة مش مقبولة. جرب صورة تانية."], [/bad photo/, "الصورة مش مقبولة. جرب صورة تانية."],
+  [/employee_private_nid/, "الرقم القومي ده متسجل لموظف تاني."], [/no employee/, "حسابك مش مربوط بكود موظف."]);
 function errMsg(e) { const m0 = String(e?.message || e); for (const [re, txt] of CRM_ERR) if (re.test(m0)) return m0.replace(new RegExp(".*?" + re.source + ".*", "s"), txt); if (e?.readOnly) return e.message; const m = String(e?.message || e); if (/not allowed|permission|policy|42501/i.test(m)) return "مالكش صلاحية تعمل ده."; return `حصلت مشكلة: ${m}`; }
 
 // ---------------------------------------------------------------- boot / auth
 // GitHub Pages lets browsers keep the page for up to 10 minutes. If a newer
 // build is out, reload once so nobody has to press Ctrl+Shift+R.
-const BUILD = "202612091400";
+const BUILD = "202612091700";
 // A plain reload can come back from the browser's cache (GitHub Pages lets it keep
 // pages for 10 minutes), still on the old build. Asking for the page under a new
 // address skips that cache, so every file comes from the new build.
@@ -317,6 +324,8 @@ async function beforeTab() {
     job(tab === "org", async () => { await orgLoad(); if (R.admin) await evalLoad(); }),
     job(tab === "upload", async () => { DEV = await db.deviceStatus().catch(() => null); if (R.admin) { NOPUNCH = await db.noPunch().catch(() => null); PDEV = await db.punchDevices().catch(() => null); } }),
     job(tab === "home" && ME.code && !VIEW, () => punchLoad()),
+    job(tab === "home" && ME.code && !VIEW, () => profileLoad()),
+    job(tab === "empdata", async () => { PSTAT = await db.profilesStatus().catch(() => null); if (PROFSEL) await profileOpen(PROFSEL); }),
     job(tab === "daily", async () => { PLIST = await db.punchList(S.meta.month).catch(() => null); }),
     job(tab === "weekly" || tab === "reports" || tab === "trainees" || (tab === "home" && ME.code), () => evalLoad()),
     job(tab === "home" || tab === "actions", () => loadThreads("actions", S.actions.map((a) => a.id))),
@@ -357,7 +366,7 @@ function render() {
   $("#who").textContent = ME.code && empBy(ME.code) ? `${nameOf(ME.code)} · ${ME.email || ""}` : ME.email || "";
   const set = new Set([S.meta.month, ...MONTHS]);
   $("#roleChips").innerHTML = (R.admin ? [["admin", "مدير النظام"]] : ROLES.filter(([r]) => ME.roles.includes(r))).map(([, l]) => `<span class="pill p-acc">${l}</span>`).join("") + (ME.code ? `<span class="pill p-mute">${esc(nameOf(ME.code))}</span>` : "");
-  const views = { com, mycom, leads, crm, org, tasks, reports, home, inbox, field, live, actions, dash, mine, train, requests, daily, meet, weekly, recruit, upload, sum, trainees, pay, emp, content, set: settings };
+  const views = { empdata, com, mycom, leads, crm, org, tasks, reports, home, inbox, field, live, actions, dash, mine, train, requests, daily, meet, weekly, recruit, upload, sum, trainees, pay, emp, content, set: settings };
   const warn = !db.portalReady && R.admin ? `<div class="banner">${icon("alert-triangle")}جداول بوابة الموظفين لسه مش ظاهرة. شغّل neon/002_portal.sql في Neon SQL Editor، وبعدين حدّث الـ schema cache من صفحة Data API.</div>` : "";
   const staleDev = tab !== "upload" && (R.admin || R.uploader) && DEV?.find(deviceStale);
   const devWarn = staleDev ? `<div class="banner bad">${icon("fingerprint")}<span class="spacer">جهاز البصمة مبعتش بصمات ${ago(staleDev.lastSeen)}. اتأكد إن كمبيوتر المكتب شغال.</span><button class="btn" data-go="upload">التفاصيل</button></div>` : "";
@@ -427,6 +436,92 @@ const OPEN = new Map();
 document.addEventListener("toggle", (ev) => { const k = ev.target.dataset?.fold; if (k) OPEN.set(k, ev.target.open); }, true);
 const fold = (ik, title, body, open = false, extra = "") => { const [ic, key = ic] = ik.split("#"); return `<details class="fold" data-fold="${key}"${OPEN.get(key) ?? open ? " open" : ""}><summary>${icon(ic)}<span>${title}</span>${extra}${icon("chevron-down", "chev")}</summary><div class="body">${body}</div></details>`; };
 
+// Personal data (neon/024_employee_data.sql). An employee completes their own from the home page;
+// the admin and anyone with "بيانات الموظفين" see everyone's on their own page.
+let MYPROF, PSTAT = null, PROFSEL = "", PROFV = null, PROFIMG = {};
+async function profileLoad() { try { MYPROF = ME.code ? await db.profileGet(ME.code) : null; } catch { MYPROF = null; } }
+const profileDone = (p) => !!p && !!p.phone && !!p.national_id && p.has_photo && p.has_id_front;
+function profileCard() {
+  const p = MYPROF;
+  if (VIEW || !ME?.code || !p || profileDone(p)) return "";
+  const saved = (has_, label) => (has_ ? `<span class="pill p-ok">${label} اتسجلت</span>` : "");
+  return `<form class="card" id="profForm" autocomplete="off"><h2>كمّل بياناتك</h2>
+    <p class="note">الإدارة محتاجة بياناتك دي لملفك في الشركة. بتتشاف من الإدارة (والموبايل والصورة وتاريخ الميلاد من مديرك كمان)، ومحدش غيرهم.</p>
+    <div class="grid-form">
+      <label for="pfPhone">رقم الموبايل ${saved(p.phone, "الرقم")}</label><input id="pfPhone" type="tel" name="phone" inputmode="tel" autocomplete="tel" placeholder="01012345678" value="${esc(p.phone || "")}"${p.phone ? "" : " required"}>
+      <label for="pfNid">الرقم القومي (14 رقم) ${saved(p.national_id, "الرقم")}</label><input id="pfNid" type="text" name="nid" inputmode="numeric" maxlength="14" autocomplete="off" value="${esc(p.national_id || "")}"${p.national_id ? "" : " required"}>
+      <label for="pfPhoto">صورتك الشخصية ${saved(p.has_photo, "الصورة")}</label><input id="pfPhoto" type="file" name="photo" accept="image/*"${p.has_photo ? "" : " required"}>
+      <label for="pfFront">صورة البطاقة (الوش) ${saved(p.has_id_front, "الصورة")}</label><input id="pfFront" type="file" name="front" accept="image/*"${p.has_id_front ? "" : " required"}>
+      <label for="pfBack">صورة البطاقة (الضهر) ${saved(p.has_id_back, "الصورة")}</label><input id="pfBack" type="file" name="back" accept="image/*">
+    </div>
+    ${p.consented ? "" : '<label class="row" for="pfConsent"><input id="pfConsent" type="checkbox" name="consent" required> بوافق إن الشركة تسجّل بياناتي دي وتستخدمها في شؤون الشغل بس.</label>'}
+    <div class="row"><button type="submit" class="btn primary">حفظ بياناتي</button></div><p class="note" id="profMsg" role="status"></p></form>`;
+}
+async function shrinkFiles(f) {
+  const file = (n) => f.elements[n]?.files?.[0];
+  const [photo, front, back] = await Promise.all([
+    file("photo") ? shrink(file("photo"), 720, 140000) : null,
+    file("front") ? shrink(file("front"), 1500, 340000) : null,
+    file("back") ? shrink(file("back"), 1500, 340000) : null]);
+  return { photo, front, back };
+}
+async function profileSubmit(f) {
+  const msg = $("#profMsg"), btn = f.querySelector("button[type=submit]"); msg.textContent = "جاري الحفظ..."; btn.disabled = true;
+  try {
+    const imgs = await shrinkFiles(f);
+    await db.profileSave({ phone: f.elements.phone.value.trim(), nid: f.elements.nid.value.trim(), ...imgs, consent: !!f.elements.consent?.checked });
+    toast("اتسجلت بياناتك. شكراً");
+    await profileLoad(); render();
+  } catch (e) { msg.textContent = errMsg(e); btn.disabled = false; }
+}
+async function profileOpen(code) {
+  PROFSEL = code;
+  try { PROFV = await db.profileGet(code); } catch (e) { PROFV = null; toast(errMsg(e), true); }
+}
+async function profileAdminSubmit(f) {
+  const code = f.dataset.code, msg = $("#profAdminMsg"), btn = f.querySelector("button[type=submit]"); msg.textContent = "جاري الحفظ..."; btn.disabled = true;
+  try {
+    const imgs = await shrinkFiles(f);
+    await db.profileAdminSave(code, { phone: f.elements.phone.value.trim(), nid: f.elements.nid.value.trim(), birth: f.elements.birth.value, ...imgs });
+    for (const k of Object.keys(PROFIMG)) if (k.startsWith(code + "|")) delete PROFIMG[k];
+    toast("اتحفظت البيانات");
+    PSTAT = await db.profilesStatus().catch(() => PSTAT); await profileOpen(code); render();
+  } catch (e) { msg.textContent = errMsg(e); btn.disabled = false; }
+}
+function profPanel() {
+  if (!PROFSEL || !PROFV) return "";
+  const p = PROFV, e = empBy(PROFSEL), name = e ? empName(e) : PROFSEL;
+  const shot = (kind, label, has_) => {
+    const k = `${PROFSEL}|${kind}`;
+    if (!has_) return `<span class="note">${label}: مش متسجلة</span>`;
+    return PROFIMG[k] ? `<figure class="prof-fig"><img class="prof-img" alt="${label}" src="data:image/jpeg;base64,${PROFIMG[k]}"><figcaption>${label}</figcaption></figure>`
+      : `<button type="button" class="btn sm" data-pimg="${esc(k)}">${icon("eye")}${label}</button>`;
+  };
+  return `<section class="card" aria-label="بيانات ${esc(name)}"><h2>${esc(name)} <span class="note">(${esc(PROFSEL)})</span></h2>
+    <table class="kv"><tbody><tr><th>الموبايل</th><td dir="ltr">${esc(p.phone || "-")}</td></tr><tr><th>الرقم القومي</th><td dir="ltr">${esc(p.national_id || "-")}</td></tr>
+    <tr><th>تاريخ الميلاد</th><td>${p.birth_date ? esc(String(p.birth_date).slice(0, 10).split("-").reverse().join("/")) : "-"}</td></tr><tr><th>موافقة الموظف على تسجيل بياناته</th><td>${p.consented ? "موافق" : "لسه"}</td></tr></tbody></table>
+    <div class="row">${shot("photo", "الصورة الشخصية", p.has_photo)}${shot("id_front", "البطاقة (الوش)", p.has_id_front)}${shot("id_back", "البطاقة (الضهر)", p.has_id_back)}</div>
+    <form id="profAdminForm" data-code="${esc(PROFSEL)}" autocomplete="off"><h3>تسجيل أو تعديل</h3><p class="note">اللي تسيبه فاضي بيفضل زي ما هو.</p>
+      <div class="grid-form">
+        <label for="paPhone">الموبايل</label><input id="paPhone" type="tel" name="phone" inputmode="tel" placeholder="01012345678">
+        <label for="paNid">الرقم القومي</label><input id="paNid" type="text" name="nid" inputmode="numeric" maxlength="14">
+        <label for="paBirth">تاريخ الميلاد (لو مفيش رقم قومي)</label><input id="paBirth" type="date" name="birth">
+        <label for="paPhoto">الصورة الشخصية</label><input id="paPhoto" type="file" name="photo" accept="image/*">
+        <label for="paFront">البطاقة (الوش)</label><input id="paFront" type="file" name="front" accept="image/*">
+        <label for="paBack">البطاقة (الضهر)</label><input id="paBack" type="file" name="back" accept="image/*">
+      </div>
+      <div class="row"><button type="submit" class="btn primary">حفظ</button></div><p class="note" id="profAdminMsg" role="status"></p></form></section>`;
+}
+function empdata() {
+  if (PSTAT === null) return empty("lock", "الصفحة دي لسه مش جاهزة", "شغّل neon/024_employee_data.sql في Neon الأول، وبعدين حدّث الصفحة.");
+  const ok = (b) => (b ? '<span class="pill p-ok">متسجل</span>' : '<span class="pill p-mute">ناقص</span>');
+  const done = PSTAT.filter((x) => x.has_phone && x.has_nid && x.has_birth && x.has_photo && x.has_id).length;
+  const rows = PSTAT.map((x) => `<tr${PROFSEL === x.code ? ' class="dirty"' : ""}><td>${esc(x.code)}</td><td>${esc(x.name)}</td><td>${ok(x.has_phone)}</td><td>${ok(x.has_nid)}</td><td>${ok(x.has_birth)}</td><td>${ok(x.has_photo)}</td><td>${ok(x.has_id)}</td>
+    <td><button type="button" class="btn sm" data-pf="${esc(x.code)}">${icon("pencil")}فتح</button></td></tr>`).join("");
+  return `<p class="note">${done} من ${PSTAT.length} موظف كملوا بياناتهم. الرقم القومي وصور البطاقات بتتشاف من الصفحة دي بس، وكل مرة حد يفتح صورة بطاقة بتتسجل.</p>
+    <div class="tbl"><table><thead><tr><th>الكود</th><th>الاسم</th><th>الموبايل</th><th>الرقم القومي</th><th>تاريخ الميلاد</th><th>الصورة الشخصية</th><th>صورة البطاقة</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>${profPanel()}`;
+}
+
 // A short walk through the home page, shown once on each device (and again if the browser forgets it).
 const TOUR_KEY = "hr-tour-1";
 const TOUR_STEPS = [
@@ -488,6 +583,7 @@ function home(ym) {
     </div>
     <div class="row"><button class="btn primary" data-go="field">${icon("map-pin")}سجل تواجدي</button><button class="btn" data-go="mine">${icon("calendar-event")}اطلب إذن أو إجازة</button>
     ${lastCheck ? `<span class="note">آخر تسجيل: ${esc(checkKind(lastCheck.kind))} ${fmtTs(lastCheck.ts)}</span>` : ""}</div></div>
+  ${profileCard()}
   ${punchCard()}
   ${todoCard()}
   ${fresh.length ? `<div class="banner">${icon("bell")}عندك ${fresh.length} ${fresh.length === 1 ? "إجراء جديد" : "إجراءات جديدة"} من الإدارة. راجعها في (الجزاءات والمنح) تحت وأكد إنك اطلعت.</div>` : ""}
@@ -683,6 +779,7 @@ const CAPS = [
   ["meetings", "اجتماعات العملاء", "يشوف ويراجع اجتماعات الكل"],
   ["evaluator", "التقييم الأسبوعي", "يقيّم الأعمدة اللي تحت"],
   ["org_view", "يشوف الهيكل", "يشوف الهيكل الوظيفي كامل (الأسماء والمناصب ومين بيتبع مين) من غير تعديل"],
+  ["emp_docs", "بيانات الموظفين", "يشوف ويسجّل الرقم القومي وصور البطاقات والصور الشخصية لكل الموظفين"],
 ];
 async function orgLoad() { try { ORG = await db.loadOrg(); } catch (e) { ORG = null; toast(errMsg(e), true); } }
 const posOf = (k) => ORG?.positions.find((p) => p.key === k);
@@ -752,6 +849,7 @@ function accessText(code) {
   if (has("uploader")) out.push("بيرفع ملف البصمة");
   if (has("meetings")) out.push("بيراجع اجتماعات العملاء كلها");
   if (has("org_view") && !has("viewall")) out.push("بيشوف الهيكل الوظيفي");
+  if (has("emp_docs")) out.push("بيشوف ويسجّل بيانات الموظفين الشخصية (الرقم القومي وصور البطاقات)");
   if (has("evaluator")) { const a = u && EV ? EV.assignments.filter((x) => x.user === u.id) : []; out.push(a.length ? `بيقيّم: ${[...new Set(a.map((x) => catName(x.cat)))].join("، ")} لـ ${new Set(a.map((x) => x.team)).size} فريق` : "بيقيّم أسبوعيًا (لسه متعيّنلوش فرق)"); }
   return { lines: out, linked: !!u, user: u };
 }
@@ -2797,6 +2895,8 @@ document.addEventListener("click", async (ev) => {
   const t = ev.target.closest("button"); if (!t || busy) return;
   const d = t.dataset;
   if (d.payEye !== undefined) { SHOW_PAY = !SHOW_PAY; render(); return; }
+  if (d.pf) { await profileOpen(d.pf); render(); return; }
+  if (d.pimg) { try { PROFIMG[d.pimg] = (await db.profileImage(...d.pimg.split("|"))) || ""; } catch (e) { toast(errMsg(e), true); } render(); return; }
   if (d.tour) { tourStep(d.tour); return; }
   if (d.tab || d.go) {
     const sheet = $("#moreSheet"); if (sheet.open) sheet.close();
@@ -3085,6 +3185,8 @@ document.addEventListener("submit", async (ev) => {
   ev.preventDefault(); if (busy) return;
   const f = ev.target, v = Object.fromEntries(new FormData(f));
   if (f.id === "loginForm") return login(v);
+  if (f.id === "profForm") { await profileSubmit(f); return; }
+  if (f.id === "profAdminForm") { await profileAdminSubmit(f); return; }
   if (f.id === "inviteForm") {
     const err = $("#invErr"), btn = f.querySelector("button[type=submit]"); err.textContent = ""; btn.disabled = true;
     try { const name = await db.redeemInvite(v.token); if (name) { toast(`أهلاً ${name}، حسابك اتفعل`); setTimeout(() => location.reload(), 800); return; } err.textContent = "الكود غلط أو اتستخدم قبل كده أو انتهى. اطلب كود جديد من الإدارة."; }

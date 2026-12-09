@@ -99,6 +99,12 @@ input[type=checkbox], input[type=radio] { width: 18px; height: 18px; accent-colo
 .tour-text { margin: 4px 0 12px; font-size: 15px; line-height: 1.6; }
 .tour-nav { display: flex; justify-content: space-between; gap: 8px; }
 .pay-eye { margin-top: 8px; }
+.grid-form { display: grid; gap: 6px 12px; grid-template-columns: 1fr; margin-block: 8px; }
+.grid-form label { font-weight: 500; font-size: 14px; margin-top: 6px; }
+.grid-form input { width: 100%; }
+.prof-img { max-width: 100%; max-height: 320px; border-radius: 10px; border: 1px solid var(--line); display: block; }
+.prof-fig { margin: 0; display: grid; gap: 4px; max-width: 100%; }
+.prof-fig figcaption { color: var(--muted); font-size: 13px; }
 .menu { position: relative; }
 .menu-pop { position: absolute; inset-inline-end: 0; inset-block-start: calc(100% + 6px); min-width: 220px; background: var(--surface); border: 1px solid var(--line);
   border-radius: var(--r-card); box-shadow: var(--shadow); padding: 6px; display: flex; flex-direction: column; gap: 2px; z-index: 20; }

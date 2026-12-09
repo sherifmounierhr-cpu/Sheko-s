@@ -323,6 +323,24 @@ fingerprint device keeps working for everyone.
 - A home-screen shortcut (`manifest.webmanifest`, "بصمة") opens the portal on
   the punch button.
 
+## Employee personal data (`neon/024_employee_data.sql`)
+
+Each employee has a mobile number, national ID number, date of birth, a personal photo and photos of
+the national ID card (front, back). They are kept in `employee_private`, a table nobody can read
+directly: every read and write goes through functions that check who is asking.
+
+- **Who sees what.** ID number and ID card photos: the admin, anyone with the permission
+  "بيانات الموظفين" (`emp_docs`), and the employee. Mobile number, birth date and personal photo: the
+  same people plus every manager above the employee. Opening someone else's ID card photo is logged in
+  `profile_access_log`.
+- **The employee completes their own data** from a card on the home page ("كمّل بياناتك"). Photos are
+  shrunk on the phone first (`hr/js/photo.js`) to about 120 KB (personal) and 320 KB (ID card). They tick a
+  consent box once. The birth date is read from the national ID number; if both are given they must match.
+- **The data page** ("بيانات الموظفين", admin and `emp_docs`) lists who has completed what, and opens
+  one employee's data and photos, with a form to enter or change them.
+- **Birthdays.** `hr_birthdays()` returns whether today is the caller's own birthday and which of the
+  people they manage have one today or tomorrow. The screens that use it are the next step.
+
 ## "شوف شاشته" (admin preview)
 
 In الإعدادات, each user has a "شوف شاشته" button. The portal then shows
@@ -342,7 +360,7 @@ policy changes). The person's inbox comes from `hr_peek_notifications`
    `neon/007_todos.sql`, `neon/008_org.sql`, `neon/009_device.sql` and
    `neon/010_security.sql`, `neon/011_cv_leavers.sql`, `neon/012_crm.sql`,
    `neon/013_admin.sql`, `neon/014_commissions.sql`, `neon/015_com_import.sql`,
-   `neon/016_identity.sql`, `neon/017_com_deductions.sql`, `neon/018_org_view.sql`, `neon/019_no_punch.sql`, `neon/020_com_vat.sql`, `neon/021_mobile_punch.sql`, `neon/022_fast_months.sql` and `neon/023_positions.sql`
+   `neon/016_identity.sql`, `neon/017_com_deductions.sql`, `neon/018_org_view.sql`, `neon/019_no_punch.sql`, `neon/020_com_vat.sql`, `neon/021_mobile_punch.sql`, `neon/022_fast_months.sql`, `neon/023_positions.sql` and `neon/024_employee_data.sql`
    (all safe to re-run).
    For the public application form, allow anonymous access in the Data API
    settings so the `anonymous` role exists, then re-run 004.
@@ -399,6 +417,7 @@ neon/020_com_vat.sql         each deal: commission includes VAT (÷ 1.14) and 5%
 neon/021_mobile_punch.sql    punching from the phone: passkey (Face ID / fingerprint), office location, selfie
 neon/022_fast_months.sql     faster list of months with punches
 neon/023_positions.sql       sales manager and company owner positions; positions can be marked no-punch
+neon/024_employee_data.sql   mobile number, national ID, photos and birth date per employee; birthdays
 tools/device/          office PC program that reads the fingerprint device (pyzk)
 tools/report/weekly.mjs     builds and sends the Thursday emails
 hr/apply.html        public job application (no login)
