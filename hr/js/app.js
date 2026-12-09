@@ -1,11 +1,11 @@
-import * as db from "./db.js?v=202611301200";
-import { DAYS, toMin, dur, monthDays, createEngine, readExport } from "./engine.js?v=202611301200";
-import { SECTIONS, CRITERIA } from "./applyForm.js?v=202611301200";
-import { LANG, LOCALE, setLang, startTranslation, tr, loadEnglish } from "./i18n.js?v=202611301200";
+import * as db from "./db.js?v=202612091400";
+import { DAYS, toMin, dur, monthDays, createEngine, readExport } from "./engine.js?v=202612091400";
+import { SECTIONS, CRITERIA } from "./applyForm.js?v=202612091400";
+import { LANG, LOCALE, setLang, startTranslation, tr, loadEnglish } from "./i18n.js?v=202612091400";
 await loadEnglish(); // English lines first, so nothing is drawn in Arabic and then swapped
-import { readSheets } from "./xlsx.js?v=202611301200";
-import * as P from "./punch.js?v=202611301200";
-import { scopeAs, scopeEval, scopeTodos, scopeLive, scopeCrm, decidesFor, bossesOf } from "./viewas.js?v=202611301200";
+import { readSheets } from "./xlsx.js?v=202612091400";
+import * as P from "./punch.js?v=202612091400";
+import { scopeAs, scopeEval, scopeTodos, scopeLive, scopeCrm, decidesFor, bossesOf } from "./viewas.js?v=202612091400";
 
 const PERM_TYPES = ["إذن تأخير", "إذن انصراف مبكر", "إذن خلال اليوم", "إجازة اعتيادية", "إجازة عارضة", "إجازة مرضية", "إجازة بدون مرتب"];
 const STATUSES = ["معتمد", "قيد المراجعة", "مرفوض"];
@@ -152,7 +152,7 @@ function errMsg(e) { const m0 = String(e?.message || e); for (const [re, txt] of
 // ---------------------------------------------------------------- boot / auth
 // GitHub Pages lets browsers keep the page for up to 10 minutes. If a newer
 // build is out, reload once so nobody has to press Ctrl+Shift+R.
-const BUILD = "202611301200";
+const BUILD = "202612091400";
 // A plain reload can come back from the browser's cache (GitHub Pages lets it keep
 // pages for 10 minutes), still on the old build. Asking for the page under a new
 // address skips that cache, so every file comes from the new build.
@@ -855,7 +855,7 @@ function templatesCard() {
   return fold("shield-check#orgTpl", "قوالب الصلاحيات حسب المنصب", `<p class="note">كل منصب ليه قالب. أي حد يتربط حسابه بموظف في المنصب ده بياخد القالب لوحده. لو عدّلت قالب، دوس (طبّق) عشان يتحدث عند اللي في المنصب دلوقتي. مناصب (الإدارة) بتظهر فوق في قسم الإدارة، مش جوه الفرق.</p>
     <div class="tbl flat"><table class="caps"><thead><tr><th>المنصب</th>${CAPS.map(([k, l, h]) => `<th title="${esc(h)}">${l}</th>`).join("")}<th>أعمدة التقييم</th><th></th></tr></thead><tbody>
     ${TRACK.map(([tk, tl]) => { const ps = ORG.positions.filter((p) => (p.track || "staff") === tk); return ps.length ? `<tr class="grp"><th colspan="${CAPS.length + 3}">${tl}</th></tr>` + ps.map((p) => `<tr${ORG_DIRTY.has(p.key) ? ' class="dirty"' : ""}><th scope="row">${p.key.startsWith("p_") ? `<input type="text" data-postitle="${p.key}" value="${esc(p.title)}" maxlength="60" aria-label="اسم المنصب" style="width:130px">` : esc(p.title)}
-      <div class="row nowrap"><select class="sm" data-captrack="${p.key}" aria-label="${esc(p.title)}: القسم">${opts(TRACK, p.track || "staff")}</select>${p.key.startsWith("p_") && !count(p.key) && !S.employees.some((e) => e.position === p.key) ? `<button type="button" class="btn ghost icon-only" data-posdel="${p.key}" aria-label="امسح ${esc(p.title)}">${icon("trash")}</button>` : ""}</div></th>
+      <div class="row nowrap"><select class="sm" data-captrack="${p.key}" aria-label="${esc(p.title)}: القسم">${opts(TRACK, p.track || "staff")}</select><label class="mini-chk"><input type="checkbox" data-posnp="${p.key}"${p.noPunch ? " checked" : ""}>من غير بصمة</label>${p.key.startsWith("p_") && !count(p.key) && !S.employees.some((e) => e.position === p.key) ? `<button type="button" class="btn ghost icon-only" data-posdel="${p.key}" aria-label="امسح ${esc(p.title)}">${icon("trash")}</button>` : ""}</div></th>
       ${CAPS.map(([k, l]) => `<td class="num"><input type="checkbox" data-cap="${p.key}|${k}"${p.roles.includes(k) ? " checked" : ""} aria-label="${esc(p.title)}: ${l}"></td>`).join("")}
       <td>${p.roles.includes("evaluator") ? `<div class="row nowrap">${CATS.map(([c, l]) => `<label class="mini-chk"><input type="checkbox" data-capcat="${p.key}|${c}"${p.evalCats.includes(c) ? " checked" : ""}>${l}</label>`).join("")}
         <select data-capscope="${p.key}" aria-label="${esc(p.title)}: نطاق التقييم">${opts([["below", "فرقه"], ["sales", "كل فرق المبيعات"]], p.evalScope === "none" ? "below" : p.evalScope)}</select></div>` : '<span class="note">-</span>'}</td>
@@ -3003,6 +3003,7 @@ document.addEventListener("change", async (ev) => {
     return;
   }
   if (d.captrack) { await orgAct(() => db.savePosition(d.captrack, { track: t.value }), "اتنقل المنصب"); return; }
+  if (d.posnp) { await orgAct(() => db.savePosition(d.posnp, { noPunch: t.checked }), t.checked ? "المنصب ده من غير بصمة، واللي فيه اتعفى من البصمة" : "المنصب ده بيبصم تاني (اللي اتعفى قبل كده يفضل معفى لحد ما تشيله من صفحته)"); return; }
   if (d.postitle) { const v = t.value.trim(); if (!v) { render(); return; } await orgAct(() => db.savePosition(d.postitle, { title: v }), "اتغيّر اسم المنصب"); return; }
   if (d.cap || d.capcat || d.capscope) {
     const key = (d.cap || d.capcat || d.capscope).split("|")[0], p = posOf(key); if (!p) return;

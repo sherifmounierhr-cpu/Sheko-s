@@ -1,7 +1,7 @@
 // Neon Auth + Neon Data API. Every read and write goes through row level
 // security in neon/schema.sql; the UI only hides what the database refuses.
-import { createClient, SupabaseAuthAdapter } from "./vendor/neon.js?v=202611301200";
-import { NEON_AUTH_URL, NEON_DATA_API_URL } from "./config.js?v=202611301200";
+import { createClient, SupabaseAuthAdapter } from "./vendor/neon.js?v=202612091400";
+import { NEON_AUTH_URL, NEON_DATA_API_URL } from "./config.js?v=202612091400";
 
 export const configured = Boolean(NEON_AUTH_URL && NEON_DATA_API_URL);
 
@@ -656,7 +656,7 @@ export async function loadOrg() {
     return {
       units: (chart?.units || []).map((u) => ({ id: u.id, name: u.name, parent: u.parent ?? "", kind: u.kind || "sales", head: u.head || "", sort: u.sort || 0 })),
       people: (chart?.people || []).map((p) => ({ code: p.code, name: p.name, unit: p.unit ?? "", position: p.position || "", job: p.job || "", reports: p.reports || "" })),
-      positions: positions.map((p) => ({ key: p.key, title: p.title, rank: p.rank, roles: p.roles || [], evalCats: p.eval_cats || [], evalScope: p.eval_scope || "none", sort: p.sort, track: p.track || "staff" })),
+      positions: positions.map((p) => ({ key: p.key, title: p.title, rank: p.rank, roles: p.roles || [], evalCats: p.eval_cats || [], evalScope: p.eval_scope || "none", sort: p.sort, track: p.track || "staff", noPunch: !!p.no_punch })),
     };
   } catch (e) { orgError = e.message || String(e); orgReady = !missing(e); return null; }
 }
@@ -671,6 +671,7 @@ export async function savePosition(key, fields) {
   if ("evalScope" in fields) row.eval_scope = fields.evalScope;
   if ("title" in fields) row.title = fields.title;
   if ("track" in fields) row.track = fields.track;
+  if ("noPunch" in fields) row.no_punch = !!fields.noPunch;
   check(await client.from("org_positions").update(row).eq("key", key));
 }
 // the administration (neon/013_admin.sql): direct manager, personal permissions, new positions

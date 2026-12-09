@@ -342,7 +342,7 @@ policy changes). The person's inbox comes from `hr_peek_notifications`
    `neon/007_todos.sql`, `neon/008_org.sql`, `neon/009_device.sql` and
    `neon/010_security.sql`, `neon/011_cv_leavers.sql`, `neon/012_crm.sql`,
    `neon/013_admin.sql`, `neon/014_commissions.sql`, `neon/015_com_import.sql`,
-   `neon/016_identity.sql`, `neon/017_com_deductions.sql`, `neon/018_org_view.sql`, `neon/019_no_punch.sql`, `neon/020_com_vat.sql` and `neon/021_mobile_punch.sql`
+   `neon/016_identity.sql`, `neon/017_com_deductions.sql`, `neon/018_org_view.sql`, `neon/019_no_punch.sql`, `neon/020_com_vat.sql`, `neon/021_mobile_punch.sql`, `neon/022_fast_months.sql` and `neon/023_positions.sql`
    (all safe to re-run).
    For the public application form, allow anonymous access in the Data API
    settings so the `anonymous` role exists, then re-run 004.
@@ -397,6 +397,8 @@ neon/018_org_view.sql        the company structure only for admin, viewall and t
 neon/019_no_punch.sql        people with no punch in 14 days: left / freelance / exempt, chosen by the admin on the upload page
 neon/020_com_vat.sql         each deal: commission includes VAT (÷ 1.14) and 5% withheld, as in the accounts sheet
 neon/021_mobile_punch.sql    punching from the phone: passkey (Face ID / fingerprint), office location, selfie
+neon/022_fast_months.sql     faster list of months with punches
+neon/023_positions.sql       sales manager and company owner positions; positions can be marked no-punch
 tools/device/          office PC program that reads the fingerprint device (pyzk)
 tools/report/weekly.mjs     builds and sends the Thursday emails
 hr/apply.html        public job application (no login)
