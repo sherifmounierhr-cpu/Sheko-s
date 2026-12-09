@@ -1,12 +1,12 @@
-import * as db from "./db.js?v=202612091700";
-import { DAYS, toMin, dur, monthDays, createEngine, readExport } from "./engine.js?v=202612091700";
-import { SECTIONS, CRITERIA } from "./applyForm.js?v=202612091700";
-import { LANG, LOCALE, setLang, startTranslation, tr, loadEnglish } from "./i18n.js?v=202612091700";
+import * as db from "./db.js?v=202612091900";
+import { DAYS, toMin, dur, monthDays, createEngine, readExport } from "./engine.js?v=202612091900";
+import { SECTIONS, CRITERIA } from "./applyForm.js?v=202612091900";
+import { LANG, LOCALE, setLang, startTranslation, tr, loadEnglish } from "./i18n.js?v=202612091900";
 await loadEnglish(); // English lines first, so nothing is drawn in Arabic and then swapped
-import { readSheets } from "./xlsx.js?v=202612091700";
-import * as P from "./punch.js?v=202612091700";
-import { shrink } from "./photo.js?v=202612091700";
-import { scopeAs, scopeEval, scopeTodos, scopeLive, scopeCrm, decidesFor, bossesOf } from "./viewas.js?v=202612091700";
+import { readSheets } from "./xlsx.js?v=202612091900";
+import * as P from "./punch.js?v=202612091900";
+import { shrink } from "./photo.js?v=202612091900";
+import { scopeAs, scopeEval, scopeTodos, scopeLive, scopeCrm, decidesFor, bossesOf } from "./viewas.js?v=202612091900";
 
 const PERM_TYPES = ["إذن تأخير", "إذن انصراف مبكر", "إذن خلال اليوم", "إجازة اعتيادية", "إجازة عارضة", "إجازة مرضية", "إجازة بدون مرتب"];
 const STATUSES = ["معتمد", "قيد المراجعة", "مرفوض"];
@@ -159,7 +159,7 @@ function errMsg(e) { const m0 = String(e?.message || e); for (const [re, txt] of
 // ---------------------------------------------------------------- boot / auth
 // GitHub Pages lets browsers keep the page for up to 10 minutes. If a newer
 // build is out, reload once so nobody has to press Ctrl+Shift+R.
-const BUILD = "202612091700";
+const BUILD = "202612091900";
 // A plain reload can come back from the browser's cache (GitHub Pages lets it keep
 // pages for 10 minutes), still on the old build. Asking for the page under a new
 // address skips that cache, so every file comes from the new build.
@@ -325,6 +325,7 @@ async function beforeTab() {
     job(tab === "upload", async () => { DEV = await db.deviceStatus().catch(() => null); if (R.admin) { NOPUNCH = await db.noPunch().catch(() => null); PDEV = await db.punchDevices().catch(() => null); } }),
     job(tab === "home" && ME.code && !VIEW, () => punchLoad()),
     job(tab === "home" && ME.code && !VIEW, () => profileLoad()),
+    job(tab === "home" && ME.code && !VIEW, async () => { BDAY = await db.birthdays(1).catch(() => null); }),
     job(tab === "empdata", async () => { PSTAT = await db.profilesStatus().catch(() => null); if (PROFSEL) await profileOpen(PROFSEL); }),
     job(tab === "daily", async () => { PLIST = await db.punchList(S.meta.month).catch(() => null); }),
     job(tab === "weekly" || tab === "reports" || tab === "trainees" || (tab === "home" && ME.code), () => evalLoad()),
@@ -438,6 +439,16 @@ const fold = (ik, title, body, open = false, extra = "") => { const [ic, key = i
 
 // Personal data (neon/024_employee_data.sql). An employee completes their own from the home page;
 // the admin and anyone with "بيانات الموظفين" see everyone's on their own page.
+// Birthdays: the person's own greeting, and the reminder for their managers (the day before and the day itself)
+let BDAY = null;
+const bdayKey = () => `hr-bday-${BDAY?.today || ""}`;
+function bdayCard() {
+  if (VIEW || !BDAY?.me || !ME?.code) return "";
+  try { if (localStorage.getItem(bdayKey()) === "1") return ""; } catch { /* storage blocked: it just shows */ }
+  return `<div class="card bday" role="status">${icon("gift")}<div class="grow"><b>كل سنة وانت طيب يا ${esc(empName(empBy(ME.code)))}</b>
+    <p>النهارده عيد ميلادك. الشركة كلها بتتمنالك سنة حلوة ومليانة نجاح.</p></div>
+    <button type="button" class="btn ghost icon-only" data-bday-hide aria-label="إخفاء">${icon("x")}</button></div>`;
+}
 let MYPROF, PSTAT = null, PROFSEL = "", PROFV = null, PROFIMG = {};
 async function profileLoad() { try { MYPROF = ME.code ? await db.profileGet(ME.code) : null; } catch { MYPROF = null; } }
 const profileDone = (p) => !!p && !!p.phone && !!p.national_id && p.has_photo && p.has_id_front;
@@ -569,6 +580,7 @@ function home(ym) {
   const grace = (st.lateTiers.find((t) => t[1] > 0)?.[0] ?? 1) - 1;
   const pct = Math.round((r.elapsed / r.total) * 100);
   return `
+  ${bdayCard()}
   <div class="card hero"><img class="wm" src="img/mark-white.png" alt="">
     <div class="row"><div class="spacer"><h2>أهلاً ${esc(empName(e))}</h2><div class="note" data-date></div></div><b class="clock tabnum" data-clock aria-hidden="true"></b></div>
     <div><div class="note">المستحق لحد ${r.upTo ? fmtDate(r.upTo) : "دلوقتي"} (تقديري)</div><div class="big tabnum">${hMoney(r.netToDate)} <small>جنيه</small></div>
@@ -696,6 +708,7 @@ const todoForm = (id, code, pick = "") => `<form class="todo-add" id="${id}" dat
 // Things the portal already knows are waiting on this person.
 function autoTasks() {
   const out = [], add = (ic, text, go) => out.push({ ic, text, go });
+  if (!VIEW) for (const b of BDAY?.team || []) add("gift", b.days === 0 ? `النهارده عيد ميلاد ${b.name}، ابعتله تهنئة` : `بكره عيد ميلاد ${b.name}، جهّز له تهنئة`);
   if (R.admin || R.manager) {
     const n = S.perms.filter((p) => p.rawStatus === "pending" && canDecide(p)).length;
     if (n) add("clipboard-check", `${n} ${n === 1 ? "طلب إذن أو إجازة مستني" : "طلبات أذونات وإجازات مستنية"} قرارك`, "requests");
@@ -2895,6 +2908,7 @@ document.addEventListener("click", async (ev) => {
   const t = ev.target.closest("button"); if (!t || busy) return;
   const d = t.dataset;
   if (d.payEye !== undefined) { SHOW_PAY = !SHOW_PAY; render(); return; }
+  if (d.bdayHide !== undefined) { try { localStorage.setItem(bdayKey(), "1"); } catch { /* storage blocked */ } render(); return; }
   if (d.pf) { await profileOpen(d.pf); render(); return; }
   if (d.pimg) { try { PROFIMG[d.pimg] = (await db.profileImage(...d.pimg.split("|"))) || ""; } catch (e) { toast(errMsg(e), true); } render(); return; }
   if (d.tour) { tourStep(d.tour); return; }

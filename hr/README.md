@@ -339,7 +339,10 @@ directly: every read and write goes through functions that check who is asking.
 - **The data page** ("بيانات الموظفين", admin and `emp_docs`) lists who has completed what, and opens
   one employee's data and photos, with a form to enter or change them.
 - **Birthdays.** `hr_birthdays()` returns whether today is the caller's own birthday and which of the
-  people they manage have one today or tomorrow. The screens that use it are the next step.
+  people they manage have one today or tomorrow. On the home page the employee gets a greeting card on their
+  birthday (hidden for the rest of the day with the x), and a manager sees "بكره عيد ميلاد ..." and
+  "النهارده عيد ميلاد ..." among their tasks. The birth date comes from the national ID number or is entered
+  by the admin or a person with "بيانات الموظفين".
 
 ## "شوف شاشته" (admin preview)
 
