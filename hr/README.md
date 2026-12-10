@@ -361,7 +361,7 @@ complete or someone dismisses it.
   (nothing is sent by the portal itself). The employee makes an account, enters the code, and completes their
   own data from the card on the home page.
 
-## Break time and prayer reminders (`neon/026_break_prayer.sql`, steps 1 and 2 of 4)
+## Break time and prayer reminders (`neon/026_break_prayer.sql`, steps 1 to 3 of 4)
 
 The plan: every employee gets a reminder on their own phone at break start and end and at prayer times, with each
 team's break at a different time so the break room is not crowded. This step is the data and the in-app part.
@@ -384,8 +384,27 @@ team's break at a different time so the break room is not crowded. This step is 
   with summer time. Nothing is sent anywhere. It was checked against the open-source `adhan` library on 1,080 sample
   times (six places across Egypt, all months): never more than two minutes apart, and mostly within one. Real
   timetables differ a minute or two from each other too; the settings page shows today's times to compare.
-- **Next:** alerts on the phone when the portal is closed (step 3, a Neon Function that runs every minute and sends
-  Web Push), and a break overview for managers (step 4).
+- **Alerts on the phone when the portal is closed (step 3).** A "تنبيهات الجهاز" card on the home page: the person
+  turns it on once per phone (the browser asks for permission), can send themselves a test, and can turn it off.
+  On iPhone the portal must first be added to the Home Screen (iOS 16.4 or later). The portal keeps its own alert bar
+  while it is open. See "Sending the alerts" below.
+- **Next:** a break overview for managers (step 4).
+
+### Sending the alerts (`neon/027_push.sql`, `functions/push`, `hr/sw.js`)
+
+- `neon/027_push.sql` adds the tables (each phone's push address, the signing key, what was already sent today),
+  all locked down, and the `hr_push_*` functions. The sender can only use a role (`hr_push`) that runs those
+  functions and reads no table. Run it in the Neon SQL Editor after 026.
+- `hr/sw.js` is the service worker. It shows each alert, and opens the portal when it is tapped. If the portal is
+  open and visible the alert is shown silently, so a push is never dropped (iPhone cancels the address otherwise).
+- `functions/push` is a Neon Function that a schedule trigger runs every minute (`* * * * *`). It uses the same
+  rules as the portal (`hr/js/alerts.js`), takes a claim per person, day and kind so nothing is sent twice,
+  encrypts the message for each phone (Web Push with VAPID, written with `node:crypto`, checked against the
+  `http_ece` decryptor), and removes phones that no longer exist. The signing key is made by the function on its
+  first run and kept in the database; no secret is ever put in the repository or in the portal.
+- Build: `cd functions/push && npm install && npm run build` gives `dist/index.mjs` (about 115 KB), which is what gets
+  deployed. Settings > "البريك والصلاة" shows the admin when the sender last ran, how many phones are signed up and
+  how many alerts went out today.
 
 ## "شوف شاشته" (admin preview)
 

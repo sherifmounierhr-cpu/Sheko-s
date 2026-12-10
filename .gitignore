@@ -35,3 +35,6 @@ roles_snapshot.json
 *.log
 __pycache__/
 .venv/
+
+# built function bundle (rebuilt with: cd functions/push && npm i && npm run build)
+functions/push/dist/

@@ -1,13 +1,15 @@
-import * as db from "./db.js?v=202612101700";
-import { DAYS, toMin, dur, monthDays, createEngine, readExport } from "./engine.js?v=202612101700";
-import { SECTIONS, CRITERIA } from "./applyForm.js?v=202612101700";
-import { LANG, LOCALE, setLang, startTranslation, tr, loadEnglish } from "./i18n.js?v=202612101700";
+import * as db from "./db.js?v=202612101800";
+import { DAYS, toMin, dur, monthDays, createEngine, readExport } from "./engine.js?v=202612101800";
+import { SECTIONS, CRITERIA } from "./applyForm.js?v=202612101800";
+import { LANG, LOCALE, setLang, startTranslation, tr, loadEnglish } from "./i18n.js?v=202612101800";
 await loadEnglish(); // English lines first, so nothing is drawn in Arabic and then swapped
-import { readSheets } from "./xlsx.js?v=202612101700";
-import * as P from "./punch.js?v=202612101700";
-import { shrink } from "./photo.js?v=202612101700";
-import { prayerTimes, PRAYER_NAMES } from "./prayer.js?v=202612101700";
-import { scopeAs, scopeEval, scopeTodos, scopeLive, scopeCrm, decidesFor, bossesOf } from "./viewas.js?v=202612101700";
+import { readSheets } from "./xlsx.js?v=202612101800";
+import * as P from "./punch.js?v=202612101800";
+import { shrink } from "./photo.js?v=202612101800";
+import { prayerTimes, PRAYER_NAMES } from "./prayer.js?v=202612101800";
+import { dueAlerts, prayersOn, placeOf } from "./alerts.js?v=202612101800";
+import { pushState, enablePush, disablePush, testPush, resyncPush } from "./push.js?v=202612101800";
+import { scopeAs, scopeEval, scopeTodos, scopeLive, scopeCrm, decidesFor, bossesOf } from "./viewas.js?v=202612101800";
 
 const PERM_TYPES = ["إذن تأخير", "إذن انصراف مبكر", "إذن خلال اليوم", "إجازة اعتيادية", "إجازة عارضة", "إجازة مرضية", "إجازة بدون مرتب"];
 const STATUSES = ["معتمد", "قيد المراجعة", "مرفوض"];
@@ -161,7 +163,7 @@ function errMsg(e) { const m0 = String(e?.message || e); for (const [re, txt] of
 // ---------------------------------------------------------------- boot / auth
 // GitHub Pages lets browsers keep the page for up to 10 minutes. If a newer
 // build is out, reload once so nobody has to press Ctrl+Shift+R.
-const BUILD = "202612101700";
+const BUILD = "202612101800";
 // A plain reload can come back from the browser's cache (GitHub Pages lets it keep
 // pages for 10 minutes), still on the old build. Asking for the page under a new
 // address skips that cache, so every file comes from the new build.
@@ -333,7 +335,8 @@ async function beforeTab() {
     job(tab === "home" && ME.code && !VIEW, () => punchLoad()),
     job(tab === "home" && ME.code && !VIEW, () => profileLoad()),
     job(tab === "home" && ME.code && !VIEW, async () => { BDAY = await db.birthdays(1).catch(() => null); }),
-    job(tab === "set", async () => { BRK = await db.teamBreaks().catch(() => null); }),
+    job(tab === "set", async () => { BRK = await db.teamBreaks().catch(() => null); if (R.admin) PUSHST = await db.pushStatus().catch(() => null); }),
+    job(tab === "home" && ME.code && !VIEW, async () => { PUSH = await pushState(); if (PUSH === "on") resyncPush(); }),
     job(tab === "empdata", async () => { PSTAT = await db.profilesStatus().catch(() => null); if (PROFSEL) await profileOpen(PROFSEL); }),
     job(tab === "daily", async () => { PLIST = await db.punchList(S.meta.month).catch(() => null); }),
     job(tab === "weekly" || tab === "reports" || tab === "trainees" || (tab === "home" && ME.code), () => evalLoad()),
@@ -449,7 +452,7 @@ const fold = (ik, title, body, open = false, extra = "") => { const [ic, key = i
 // the admin and anyone with "بيانات الموظفين" see everyone's on their own page.
 // Break time (neon/026_break_prayer.sql): each team has a window; the person sees theirs on the home page and
 // is alerted when it starts, shortly before it ends, and when it ends. Not on weekly days off or holidays.
-let BRK_ME = null, NOTIFY = null, BRK = null;
+let BRK_ME = null, NOTIFY = null, BRK = null, PUSH = null, PUSHST = null, PUSHBUSY = false;
 const BRK_SEEN = new Set();
 const cairoHM = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Cairo", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 const nowMin = (d = new Date()) => { const [h, m] = cairoHM.format(d).split(":").map(Number); return h * 60 + m; };
@@ -479,19 +482,11 @@ function brkTick(d) {
     const live = document.querySelector("[data-praystate]");
     if (live) live.textContent = prayStateText(d);
   }
-  const fire = (kind, at, text) => {
-    const key = `${today()}|${kind}`;
-    if (!BRK_SEEN.has(key) && n >= at && n <= at + 2) { BRK_SEEN.add(key); alertBar(text); }
-  };
-  if (brk && NOTIFY?.break !== false) {
-    const s = toMin(BRK_ME.start), e = toMin(BRK_ME.end), w = N0(E.st.breakWarn);
-    fire("start", s, `بدأ البريك لحد ${to12(e)} (${e - s} دقيقة)`);
-    if (w > 0 && e - w > s) fire("warn", e - w, `فاضل ${w} دقايق على نهاية البريك`);
-    fire("end", e, "انتهى وقت البريك، يلا نرجع للشغل");
-  }
-  if (pray && NOTIFY?.prayer !== false) {
-    const len = N0(E.st.prayerMin) || 15;
-    for (const p of prayersToday(empBy(ME.code))) fire(`pray-${p.k}`, p.at, `حان وقت صلاة ${PRAYER_NAMES[p.k]}، عندك ${len} دقيقة`);
+  const e = empBy(ME.code);
+  const person = { shiftIn: e?.in, shiftOut: e?.out, off: e?.off, brk: brk ? { start: BRK_ME.start, end: BRK_ME.end } : null, wantBreak: NOTIFY?.break !== false, wantPrayer: NOTIFY?.prayer !== false, muslim: pray };
+  for (const a of dueAlerts({ st: E.st, person, day: today(), nowMin: n })) {
+    const key = `${today()}|${a.kind}`;
+    if (!BRK_SEEN.has(key)) { BRK_SEEN.add(key); alertBar(a.text); }
   }
 }
 function breakCard() {
@@ -503,13 +498,8 @@ function breakCard() {
 }
 // Prayer reminders (step 2): for people marked Muslim who keep the switch on. The times come from prayer.js for
 // the office location (Alexandria until it is set). Only the prayers that fall inside the person's work hours.
-const PRAYER_PLACE_DEFAULT = [31.2001, 29.9187];
-const prayerPlace = () => { const o = E?.st.office; return o?.lat && o?.lng ? [Number(o.lat), Number(o.lng)] : PRAYER_PLACE_DEFAULT; };
-function prayerTimesToday() { const [y, m, d] = today().split("-").map(Number), [lat, lng] = prayerPlace(); return prayerTimes(y, m, d, lat, lng); }
-function prayersToday(e) {
-  const t = prayerTimesToday(), from = toMin(e?.in || E.st.in), to = toMin(e?.out || E.st.out);
-  return ["dhuhr", "asr", "maghrib"].map((k) => ({ k, at: t[k] })).filter((p) => p.at >= from && p.at < to);
-}
+function prayerTimesToday() { const [y, m, d] = today().split("-").map(Number), [lat, lng] = placeOf(E.st); return prayerTimes(y, m, d, lat, lng); }
+const prayersToday = (e) => prayersOn(E.st, { shiftIn: e?.in, shiftOut: e?.out }, today());
 const prayerActive = () => !VIEW && !!ME?.code && !!NOTIFY?.muslim && !!E && E.st.prayerOn !== false && !!empBy(ME.code) && E.dayRow(empBy(ME.code), today()).type === "يوم عمل";
 function prayStateText(d = new Date()) {
   const list = prayersToday(empBy(ME.code)), n = nowMin(d), len = N0(E.st.prayerMin) || 15;
@@ -528,6 +518,25 @@ function prayerCard() {
     <label class="row" for="ntPrayer"><input id="ntPrayer" type="checkbox" data-notify="prayer"${NOTIFY?.prayer === false ? "" : " checked"}> ذكّرني بمواعيد الصلاة</label></div>`;
 }
 
+// Alerts on the phone when the portal is closed (step 3). Shown to people who have a break or prayer alert.
+function phoneAlertsCard() {
+  if (VIEW || !ME?.code || !PUSH || PUSH === "unsupported" || !(breakActive() || prayerActive())) return "";
+  const body = {
+    on: `<p>التنبيهات شغالة على الموبايل ده. هتوصلك حتى لو البوابة مقفولة.</p>
+      <div class="row"><button type="button" class="btn" data-push="test"${PUSHBUSY ? " disabled" : ""}>${icon("bell")}جرّب تنبيه</button><button type="button" class="btn" data-push="off"${PUSHBUSY ? " disabled" : ""}>إيقاف</button></div>`,
+    off: `<p>فعّل التنبيهات عشان البريك والصلاة توصلك على الموبايل حتى لو البوابة مقفولة. هيطلب منك المتصفح الإذن.</p>
+      <div class="row"><button type="button" class="btn primary" data-push="on"${PUSHBUSY ? " disabled" : ""}>${icon("bell")}فعّل التنبيهات</button></div>`,
+    denied: `<p class="note">التنبيهات مقفولة من إعدادات المتصفح للموقع ده. افتح إعدادات الموقع، اسمح بالإشعارات، وارجع جرّب تاني.</p>`,
+    install: `<p>على الأيفون لازم تضيف البوابة لشاشة الرئيسية الأول: دوس زرار المشاركة، اختار (إضافة إلى الشاشة الرئيسية)، افتح البوابة من الأيقونة الجديدة، وبعدين فعّل التنبيهات من هنا.</p>`,
+  }[PUSH];
+  return body ? `<div class="card"><h2>${icon("bell")}تنبيهات الجهاز</h2>${body}</div>` : "";
+}
+function pushStatusLine() {
+  if (PUSHST === null) return '<p class="note">تنبيهات الموبايل: شغّل neon/027_push.sql في Neon عشان تتفعل.</p>';
+  const ago = PUSHST.last_run ? Math.max(0, Math.round((Date.now() - new Date(PUSHST.last_run)) / 60000)) : null;
+  const run = ago == null ? "المرسل لسه ما اشتغلش" : ago <= 3 ? "المرسل شغال دلوقتي" : `آخر تشغيل للمرسل من ${ago} دقيقة`;
+  return `<p class="note">تنبيهات الموبايل: ${run}. ${PUSHST.devices} جهاز عند ${PUSHST.people} موظف، واتبعت النهارده ${PUSHST.sent_today} تنبيه.</p>`;
+}
 function breakSettingsCard() {
   const rows = (BRK || []).map((b) => `<tr><td>${esc(b.team)}</td><td class="num">${b.members}</td>
     <td><input type="time" data-bstart="${b.team_id}" value="${esc(b.start_time || "")}" aria-label="بداية بريك ${esc(b.team)}"></td>
@@ -544,7 +553,8 @@ function breakSettingsCard() {
     <p class="note">تذكير الصلاة بيوصل للموظفين المسلمين (الديانة بتتحدد من صفحة بيانات الموظفين) في الظهر والعصر والمغرب، لو الصلاة جوه ساعات شغل الموظف. المواعيد بتتحسب على موقع المكتب${E.st.office?.lat ? "" : " (لسه مش متسجل، فبنستخدم الإسكندرية: سجّله من نطاق المكتب)"}.
       مواعيد النهارده: ${(() => { const t = prayerTimesToday(); return ["dhuhr", "asr", "maghrib"].map((k) => `<span>${PRAYER_NAMES[k]} <b class="tabnum">${to12(t[k])}</b></span>`).join(" · "); })()}</p>
     ${BRK === null ? '<p class="note">شغّل neon/026_break_prayer.sql في Neon الأول عشان تحدد بريك الفرق.</p>'
-      : `<div class="tbl flat"><table><thead><tr><th>الفريق</th><th>عدد الأفراد</th><th>بداية البريك</th><th>نهاية البريك</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`}</div>`;
+      : `<div class="tbl flat"><table><thead><tr><th>الفريق</th><th>عدد الأفراد</th><th>بداية البريك</th><th>نهاية البريك</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`}
+    ${pushStatusLine()}</div>`;
 }
 
 // New people on the fingerprint device (neon/025_new_staff.sql): the list, completing their data, and
@@ -779,6 +789,7 @@ function home(ym) {
   ${profileCard()}
   ${breakCard()}
   ${prayerCard()}
+  ${phoneAlertsCard()}
   ${punchCard()}
   ${todoCard()}
   ${fresh.length ? `<div class="banner">${icon("bell")}عندك ${fresh.length} ${fresh.length === 1 ? "إجراء جديد" : "إجراءات جديدة"} من الإدارة. راجعها في (الجزاءات والمنح) تحت وأكد إنك اطلعت.</div>` : ""}
@@ -3105,6 +3116,16 @@ document.addEventListener("click", async (ev) => {
     if (!s || !e) { toast("اكتب بداية ونهاية البريك", true); return; }
     if (toMin(e) <= toMin(s)) { toast("نهاية البريك لازم تكون بعد بدايته", true); return; }
     act(async () => { await db.breakSet(Number(d.bsave), s, e); }, "اتحفظ بريك الفريق"); return;
+  }
+  if (d.push) {
+    if (PUSHBUSY) return;
+    PUSHBUSY = true; render();
+    try {
+      if (d.push === "on") { await enablePush(); toast("التنبيهات اتفعلت على الموبايل ده"); }
+      else if (d.push === "off") { await disablePush(); toast("التنبيهات اتوقفت على الموبايل ده"); }
+      else await testPush();
+    } catch (e) { toast(errMsg(e), true); }
+    PUSH = await pushState(); PUSHBUSY = false; render(); return;
   }
   if (d.bclear) { act(async () => { await db.breakClear(Number(d.bclear)); }, "اتمسح بريك الفريق"); return; }
   if (d.pf) { await profileOpen(d.pf); render(); return; }

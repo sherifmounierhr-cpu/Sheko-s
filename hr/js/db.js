@@ -1,7 +1,7 @@
 // Neon Auth + Neon Data API. Every read and write goes through row level
 // security in neon/schema.sql; the UI only hides what the database refuses.
-import { createClient, SupabaseAuthAdapter } from "./vendor/neon.js?v=202612101700";
-import { NEON_AUTH_URL, NEON_DATA_API_URL } from "./config.js?v=202612101700";
+import { createClient, SupabaseAuthAdapter } from "./vendor/neon.js?v=202612101800";
+import { NEON_AUTH_URL, NEON_DATA_API_URL } from "./config.js?v=202612101800";
 
 export const configured = Boolean(NEON_AUTH_URL && NEON_DATA_API_URL);
 
@@ -51,7 +51,7 @@ const raw = configured
 // read) still go through, with the admin's own permissions.
 let readOnly = false;
 export const READ_ONLY_MSG = "وضع العرض فقط: مينفعش تعدّل وانت شايف شاشة حد تاني";
-const READ_RPCS = new Set(["hr_device_status", "hr_org_chart", "hr_punch_months", "hr_last_punch_day", "hr_my_pay", "hr_quiz_list", "hr_eval_week", "hr_eval_open", "hr_roles", "hr_peek_notifications", "hr_my_state", "hr_emp_profile", "hr_app_cv", "hr_lead_contacts", "hr_com_people", "hr_my_commissions", "hr_com_file", "hr_no_punch", "hr_punch_state", "hr_punch_devices", "hr_punch_list", "hr_punch_photo", "hr_profile_get", "hr_profile_image", "hr_profiles_status", "hr_birthdays", "hr_new_staff", "hr_team_breaks", "hr_my_break", "hr_my_notify"]);
+const READ_RPCS = new Set(["hr_device_status", "hr_org_chart", "hr_punch_months", "hr_last_punch_day", "hr_my_pay", "hr_quiz_list", "hr_eval_week", "hr_eval_open", "hr_roles", "hr_peek_notifications", "hr_my_state", "hr_emp_profile", "hr_app_cv", "hr_lead_contacts", "hr_com_people", "hr_my_commissions", "hr_com_file", "hr_no_punch", "hr_punch_state", "hr_punch_devices", "hr_punch_list", "hr_punch_photo", "hr_profile_get", "hr_profile_image", "hr_profiles_status", "hr_birthdays", "hr_new_staff", "hr_team_breaks", "hr_my_break", "hr_my_notify", "hr_push_public_key", "hr_push_status"]);
 const refuse = () => { throw Object.assign(new Error(READ_ONLY_MSG), { readOnly: true }); };
 export function setReadOnly(on) { readOnly = !!on; }
 export const isReadOnly = () => readOnly;
@@ -337,6 +337,11 @@ export async function breakSet(team, start, end) { check(await client.rpc("hr_br
 export async function breakClear(team) { check(await client.rpc("hr_break_clear", { p_team: team })); }
 export async function myNotify() { return check(await client.rpc("hr_my_notify")); }
 export async function myNotifySet(prayer, brk) { check(await client.rpc("hr_my_notify_set", { p_prayer: !!prayer, p_break: !!brk })); }
+// alerts on the phone (neon/027_push.sql)
+export async function pushPublicKey() { return check(await client.rpc("hr_push_public_key")); }
+export async function pushRegister(endpoint, p256dh, auth) { check(await client.rpc("hr_push_register", { p_endpoint: endpoint, p_p256dh: p256dh, p_auth: auth, p_ua: navigator.userAgent.slice(0, 200) })); }
+export async function pushUnregister(endpoint) { check(await client.rpc("hr_push_unregister", { p_endpoint: endpoint })); }
+export async function pushStatus() { return check(await client.rpc("hr_push_status")); }
 export async function profileReligionSet(code, religion) { check(await client.rpc("hr_profile_religion_set", { p_code: code, p_religion: religion })); }
 export async function profileSave(f) {
   check(await client.rpc("hr_profile_save", { p_phone: f.phone || null, p_national_id: f.nid || null, p_birth: f.birth || null, p_photo: f.photo || null, p_id_front: f.front || null, p_id_back: f.back || null, p_consent: !!f.consent }));
