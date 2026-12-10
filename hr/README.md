@@ -361,7 +361,7 @@ complete or someone dismisses it.
   (nothing is sent by the portal itself). The employee makes an account, enters the code, and completes their
   own data from the card on the home page.
 
-## Break time and prayer reminders (`neon/026_break_prayer.sql`, step 1 of 4)
+## Break time and prayer reminders (`neon/026_break_prayer.sql`, steps 1 and 2 of 4)
 
 The plan: every employee gets a reminder on their own phone at break start and end and at prayer times, with each
 team's break at a different time so the break room is not crowded. This step is the data and the in-app part.
@@ -375,8 +375,17 @@ team's break at a different time so the break room is not crowded. This step is 
 - **For the employee:** a "البريك" card on the home page with the team's window and a live "in N minutes / N minutes
   left" line, and a switch for the alerts. While the portal is open, an alert bar appears when the break starts,
   five minutes before it ends (configurable) and when it ends. No card and no alerts on weekly days off or holidays.
-- **Next:** prayer times (step 2), alerts on the phone when the portal is closed (step 3, a Neon Function that runs
-  every minute and sends Web Push), and a break overview for managers (step 4).
+- **Prayer reminders (step 2).** For people marked Muslim who keep the switch on ("ذكّرني بمواعيد الصلاة" on the
+  prayer card). Dhuhr, Asr and Maghrib, and only those that fall inside the person's own work hours. An alert comes
+  when the prayer time starts: "حان وقت صلاة ...، عندك 15 دقيقة". The prayer minutes are counted as work time and
+  never touch the punch or the deduction. No card and no alert on weekly days off or holidays.
+- **Where the times come from.** `hr/js/prayer.js` works them out in the browser from the office location (set in the
+  settings; Alexandria is used until it is), by the method of the Egyptian General Authority of Survey, in Cairo time
+  with summer time. Nothing is sent anywhere. It was checked against the open-source `adhan` library on 1,080 sample
+  times (six places across Egypt, all months): never more than two minutes apart, and mostly within one. Real
+  timetables differ a minute or two from each other too; the settings page shows today's times to compare.
+- **Next:** alerts on the phone when the portal is closed (step 3, a Neon Function that runs every minute and sends
+  Web Push), and a break overview for managers (step 4).
 
 ## "شوف شاشته" (admin preview)
 

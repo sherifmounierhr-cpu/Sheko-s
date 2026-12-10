@@ -1,12 +1,13 @@
-import * as db from "./db.js?v=202612101400";
-import { DAYS, toMin, dur, monthDays, createEngine, readExport } from "./engine.js?v=202612101400";
-import { SECTIONS, CRITERIA } from "./applyForm.js?v=202612101400";
-import { LANG, LOCALE, setLang, startTranslation, tr, loadEnglish } from "./i18n.js?v=202612101400";
+import * as db from "./db.js?v=202612101700";
+import { DAYS, toMin, dur, monthDays, createEngine, readExport } from "./engine.js?v=202612101700";
+import { SECTIONS, CRITERIA } from "./applyForm.js?v=202612101700";
+import { LANG, LOCALE, setLang, startTranslation, tr, loadEnglish } from "./i18n.js?v=202612101700";
 await loadEnglish(); // English lines first, so nothing is drawn in Arabic and then swapped
-import { readSheets } from "./xlsx.js?v=202612101400";
-import * as P from "./punch.js?v=202612101400";
-import { shrink } from "./photo.js?v=202612101400";
-import { scopeAs, scopeEval, scopeTodos, scopeLive, scopeCrm, decidesFor, bossesOf } from "./viewas.js?v=202612101400";
+import { readSheets } from "./xlsx.js?v=202612101700";
+import * as P from "./punch.js?v=202612101700";
+import { shrink } from "./photo.js?v=202612101700";
+import { prayerTimes, PRAYER_NAMES } from "./prayer.js?v=202612101700";
+import { scopeAs, scopeEval, scopeTodos, scopeLive, scopeCrm, decidesFor, bossesOf } from "./viewas.js?v=202612101700";
 
 const PERM_TYPES = ["إذن تأخير", "إذن انصراف مبكر", "إذن خلال اليوم", "إجازة اعتيادية", "إجازة عارضة", "إجازة مرضية", "إجازة بدون مرتب"];
 const STATUSES = ["معتمد", "قيد المراجعة", "مرفوض"];
@@ -160,7 +161,7 @@ function errMsg(e) { const m0 = String(e?.message || e); for (const [re, txt] of
 // ---------------------------------------------------------------- boot / auth
 // GitHub Pages lets browsers keep the page for up to 10 minutes. If a newer
 // build is out, reload once so nobody has to press Ctrl+Shift+R.
-const BUILD = "202612101400";
+const BUILD = "202612101700";
 // A plain reload can come back from the browser's cache (GitHub Pages lets it keep
 // pages for 10 minutes), still on the old build. Asking for the page under a new
 // address skips that cache, so every file comes from the new build.
@@ -467,18 +468,31 @@ function alertBar(text) {
   setTimeout(() => el.isConnected && el.remove(), 120000);
 }
 function brkTick(d) {
-  if (!breakActive()) return;
-  const live = document.querySelector("[data-brkstate]");
-  if (live) live.textContent = brkStateText(d);
-  if (NOTIFY?.break === false) return;
-  const n = nowMin(d), s = toMin(BRK_ME.start), e = toMin(BRK_ME.end), w = N0(E.st.breakWarn);
+  const brk = breakActive(), pray = prayerActive();
+  if (!brk && !pray) return;
+  const n = nowMin(d);
+  if (brk) {
+    const live = document.querySelector("[data-brkstate]");
+    if (live) live.textContent = brkStateText(d);
+  }
+  if (pray) {
+    const live = document.querySelector("[data-praystate]");
+    if (live) live.textContent = prayStateText(d);
+  }
   const fire = (kind, at, text) => {
     const key = `${today()}|${kind}`;
     if (!BRK_SEEN.has(key) && n >= at && n <= at + 2) { BRK_SEEN.add(key); alertBar(text); }
   };
-  fire("start", s, `بدأ البريك لحد ${to12(e)} (${e - s} دقيقة)`);
-  if (w > 0 && e - w > s) fire("warn", e - w, `فاضل ${w} دقايق على نهاية البريك`);
-  fire("end", e, "انتهى وقت البريك، يلا نرجع للشغل");
+  if (brk && NOTIFY?.break !== false) {
+    const s = toMin(BRK_ME.start), e = toMin(BRK_ME.end), w = N0(E.st.breakWarn);
+    fire("start", s, `بدأ البريك لحد ${to12(e)} (${e - s} دقيقة)`);
+    if (w > 0 && e - w > s) fire("warn", e - w, `فاضل ${w} دقايق على نهاية البريك`);
+    fire("end", e, "انتهى وقت البريك، يلا نرجع للشغل");
+  }
+  if (pray && NOTIFY?.prayer !== false) {
+    const len = N0(E.st.prayerMin) || 15;
+    for (const p of prayersToday(empBy(ME.code))) fire(`pray-${p.k}`, p.at, `حان وقت صلاة ${PRAYER_NAMES[p.k]}، عندك ${len} دقيقة`);
+  }
 }
 function breakCard() {
   if (!breakActive()) return "";
@@ -487,6 +501,33 @@ function breakCard() {
       <span class="pill p-acc" data-brkstate>${brkStateText()}</span></p>
     <label class="row" for="ntBreak"><input id="ntBreak" type="checkbox" data-notify="break"${NOTIFY?.break === false ? "" : " checked"}> نبّهني عند بداية البريك ونهايته</label></div>`;
 }
+// Prayer reminders (step 2): for people marked Muslim who keep the switch on. The times come from prayer.js for
+// the office location (Alexandria until it is set). Only the prayers that fall inside the person's work hours.
+const PRAYER_PLACE_DEFAULT = [31.2001, 29.9187];
+const prayerPlace = () => { const o = E?.st.office; return o?.lat && o?.lng ? [Number(o.lat), Number(o.lng)] : PRAYER_PLACE_DEFAULT; };
+function prayerTimesToday() { const [y, m, d] = today().split("-").map(Number), [lat, lng] = prayerPlace(); return prayerTimes(y, m, d, lat, lng); }
+function prayersToday(e) {
+  const t = prayerTimesToday(), from = toMin(e?.in || E.st.in), to = toMin(e?.out || E.st.out);
+  return ["dhuhr", "asr", "maghrib"].map((k) => ({ k, at: t[k] })).filter((p) => p.at >= from && p.at < to);
+}
+const prayerActive = () => !VIEW && !!ME?.code && !!NOTIFY?.muslim && !!E && E.st.prayerOn !== false && !!empBy(ME.code) && E.dayRow(empBy(ME.code), today()).type === "يوم عمل";
+function prayStateText(d = new Date()) {
+  const list = prayersToday(empBy(ME.code)), n = nowMin(d), len = N0(E.st.prayerMin) || 15;
+  const cur = list.find((p) => n >= p.at && n < p.at + len);
+  if (cur) return `وقت صلاة ${PRAYER_NAMES[cur.k]} دلوقتي، عندك لحد ${to12(cur.at + len)}`;
+  const next = list.find((p) => p.at > n);
+  return next ? `الصلاة الجاية: ${PRAYER_NAMES[next.k]} بعد ${next.at - n} دقيقة` : "خلصت صلوات النهارده";
+}
+function prayerCard() {
+  if (!prayerActive()) return "";
+  const list = prayersToday(empBy(ME.code)), n = nowMin(), len = N0(E.st.prayerMin) || 15;
+  return `<div class="card"><h2>${icon("clock")}الصلاة</h2>
+    ${list.length ? `<div class="row">${list.map((p) => `<span class="pill ${p.at + len <= n ? "p-mute" : "p-acc"}">${PRAYER_NAMES[p.k]} <b class="tabnum">${to12(p.at)}</b></span>`).join(" ")}</div>
+      <p class="note" data-praystate>${prayStateText()}</p>` : '<p class="note">مفيش صلاة جوه ساعات شغلك النهارده.</p>'}
+    <p class="note">مدة الصلاة ${len} دقيقة، ومحسوبة من وقت الشغل ومش بتأثر على بصمتك.</p>
+    <label class="row" for="ntPrayer"><input id="ntPrayer" type="checkbox" data-notify="prayer"${NOTIFY?.prayer === false ? "" : " checked"}> ذكّرني بمواعيد الصلاة</label></div>`;
+}
+
 function breakSettingsCard() {
   const rows = (BRK || []).map((b) => `<tr><td>${esc(b.team)}</td><td class="num">${b.members}</td>
     <td><input type="time" data-bstart="${b.team_id}" value="${esc(b.start_time || "")}" aria-label="بداية بريك ${esc(b.team)}"></td>
@@ -498,8 +539,10 @@ function breakSettingsCard() {
       <label class="row" for="sBreakOn"><input id="sBreakOn" type="checkbox" data-sflag="breakOn"${E.st.breakOn !== false ? " checked" : ""}> تفعيل تنبيه البريك</label>
       <label>مدة البريك الافتراضية (دقيقة)<input type="number" min="5" max="180" step="5" data-s="breakMin" value="${esc(E.st.breakMin)}"></label>
       <label>تنبيه قبل نهاية البريك بـ (دقيقة، 0 = من غير)<input type="number" min="0" max="30" step="1" data-s="breakWarn" value="${esc(E.st.breakWarn)}"></label>
-      <label class="row" for="sPrayerOn"><input id="sPrayerOn" type="checkbox" data-sflag="prayerOn"${E.st.prayerOn !== false ? " checked" : ""}> تفعيل تذكير الصلاة (الخطوة الجاية)</label>
+      <label class="row" for="sPrayerOn"><input id="sPrayerOn" type="checkbox" data-sflag="prayerOn"${E.st.prayerOn !== false ? " checked" : ""}> تفعيل تذكير الصلاة</label>
       <label>مدة الصلاة (دقيقة)<input type="number" min="5" max="60" step="5" data-s="prayerMin" value="${esc(E.st.prayerMin)}"></label></form>
+    <p class="note">تذكير الصلاة بيوصل للموظفين المسلمين (الديانة بتتحدد من صفحة بيانات الموظفين) في الظهر والعصر والمغرب، لو الصلاة جوه ساعات شغل الموظف. المواعيد بتتحسب على موقع المكتب${E.st.office?.lat ? "" : " (لسه مش متسجل، فبنستخدم الإسكندرية: سجّله من نطاق المكتب)"}.
+      مواعيد النهارده: ${(() => { const t = prayerTimesToday(); return ["dhuhr", "asr", "maghrib"].map((k) => `<span>${PRAYER_NAMES[k]} <b class="tabnum">${to12(t[k])}</b></span>`).join(" · "); })()}</p>
     ${BRK === null ? '<p class="note">شغّل neon/026_break_prayer.sql في Neon الأول عشان تحدد بريك الفرق.</p>'
       : `<div class="tbl flat"><table><thead><tr><th>الفريق</th><th>عدد الأفراد</th><th>بداية البريك</th><th>نهاية البريك</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`}</div>`;
 }
@@ -735,6 +778,7 @@ function home(ym) {
     ${lastCheck ? `<span class="note">آخر تسجيل: ${esc(checkKind(lastCheck.kind))} ${fmtTs(lastCheck.ts)}</span>` : ""}</div></div>
   ${profileCard()}
   ${breakCard()}
+  ${prayerCard()}
   ${punchCard()}
   ${todoCard()}
   ${fresh.length ? `<div class="banner">${icon("bell")}عندك ${fresh.length} ${fresh.length === 1 ? "إجراء جديد" : "إجراءات جديدة"} من الإدارة. راجعها في (الجزاءات والمنح) تحت وأكد إنك اطلعت.</div>` : ""}
