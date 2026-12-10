@@ -361,6 +361,23 @@ complete or someone dismisses it.
   (nothing is sent by the portal itself). The employee makes an account, enters the code, and completes their
   own data from the card on the home page.
 
+## Break time and prayer reminders (`neon/026_break_prayer.sql`, step 1 of 4)
+
+The plan: every employee gets a reminder on their own phone at break start and end and at prayer times, with each
+team's break at a different time so the break room is not crowded. This step is the data and the in-app part.
+
+- **Religion** is read from the national ID card photo and set by the admin or a person with "بيانات الموظفين"
+  (a selector next to the photos on the data page). The employee cannot change it and managers do not see it. It
+  decides who gets prayer reminders (step 2) and is part of "who is missing what".
+- **Break windows.** Settings > "البريك والصلاة": the company numbers (break on/off, default length, warning minutes
+  before the end, prayer length) and, per team, a start and an end. Only the admin sets them. The admin,
+  "يشوف الشركة كلها" and managers can read all the windows.
+- **For the employee:** a "البريك" card on the home page with the team's window and a live "in N minutes / N minutes
+  left" line, and a switch for the alerts. While the portal is open, an alert bar appears when the break starts,
+  five minutes before it ends (configurable) and when it ends. No card and no alerts on weekly days off or holidays.
+- **Next:** prayer times (step 2), alerts on the phone when the portal is closed (step 3, a Neon Function that runs
+  every minute and sends Web Push), and a break overview for managers (step 4).
+
 ## "شوف شاشته" (admin preview)
 
 In الإعدادات, each user has a "شوف شاشته" button. The portal then shows
@@ -380,7 +397,7 @@ policy changes). The person's inbox comes from `hr_peek_notifications`
    `neon/007_todos.sql`, `neon/008_org.sql`, `neon/009_device.sql` and
    `neon/010_security.sql`, `neon/011_cv_leavers.sql`, `neon/012_crm.sql`,
    `neon/013_admin.sql`, `neon/014_commissions.sql`, `neon/015_com_import.sql`,
-   `neon/016_identity.sql`, `neon/017_com_deductions.sql`, `neon/018_org_view.sql`, `neon/019_no_punch.sql`, `neon/020_com_vat.sql`, `neon/021_mobile_punch.sql`, `neon/022_fast_months.sql`, `neon/023_positions.sql`, `neon/024_employee_data.sql` and `neon/025_new_staff.sql`
+   `neon/016_identity.sql`, `neon/017_com_deductions.sql`, `neon/018_org_view.sql`, `neon/019_no_punch.sql`, `neon/020_com_vat.sql`, `neon/021_mobile_punch.sql`, `neon/022_fast_months.sql`, `neon/023_positions.sql`, `neon/024_employee_data.sql`, `neon/025_new_staff.sql` and `neon/026_break_prayer.sql`
    (all safe to re-run).
    For the public application form, allow anonymous access in the Data API
    settings so the `anonymous` role exists, then re-run 004.
@@ -439,6 +456,7 @@ neon/022_fast_months.sql     faster list of months with punches
 neon/023_positions.sql       sales manager and company owner positions; positions can be marked no-punch
 neon/024_employee_data.sql   mobile number, national ID, photos and birth date per employee; birthdays
 neon/025_new_staff.sql       new codes on the fingerprint device, to complete their data
+neon/026_break_prayer.sql    religion, break windows per team, reminder switches (prayer times and push come next)
 tools/device/          office PC program that reads the fingerprint device (pyzk)
 tools/report/weekly.mjs     builds and sends the Thursday emails
 hr/apply.html        public job application (no login)

@@ -1,12 +1,12 @@
-import * as db from "./db.js?v=202612092100";
-import { DAYS, toMin, dur, monthDays, createEngine, readExport } from "./engine.js?v=202612092100";
-import { SECTIONS, CRITERIA } from "./applyForm.js?v=202612092100";
-import { LANG, LOCALE, setLang, startTranslation, tr, loadEnglish } from "./i18n.js?v=202612092100";
+import * as db from "./db.js?v=202612101400";
+import { DAYS, toMin, dur, monthDays, createEngine, readExport } from "./engine.js?v=202612101400";
+import { SECTIONS, CRITERIA } from "./applyForm.js?v=202612101400";
+import { LANG, LOCALE, setLang, startTranslation, tr, loadEnglish } from "./i18n.js?v=202612101400";
 await loadEnglish(); // English lines first, so nothing is drawn in Arabic and then swapped
-import { readSheets } from "./xlsx.js?v=202612092100";
-import * as P from "./punch.js?v=202612092100";
-import { shrink } from "./photo.js?v=202612092100";
-import { scopeAs, scopeEval, scopeTodos, scopeLive, scopeCrm, decidesFor, bossesOf } from "./viewas.js?v=202612092100";
+import { readSheets } from "./xlsx.js?v=202612101400";
+import * as P from "./punch.js?v=202612101400";
+import { shrink } from "./photo.js?v=202612101400";
+import { scopeAs, scopeEval, scopeTodos, scopeLive, scopeCrm, decidesFor, bossesOf } from "./viewas.js?v=202612101400";
 
 const PERM_TYPES = ["إذن تأخير", "إذن انصراف مبكر", "إذن خلال اليوم", "إجازة اعتيادية", "إجازة عارضة", "إجازة مرضية", "إجازة بدون مرتب"];
 const STATUSES = ["معتمد", "قيد المراجعة", "مرفوض"];
@@ -153,13 +153,14 @@ CRM_ERR.push(
   [/no consent/, "لازم توافق على تسجيل البيانات الأول."], [/bad phone/, "رقم الموبايل مش مظبوط. اكتبه زي 01012345678."],
   [/bad national id/, "الرقم القومي مش مظبوط (لازم 14 رقم)."], [/birth mismatch/, "تاريخ الميلاد مش مطابق للرقم القومي."],
   [/bad birth date/, "تاريخ الميلاد مش مظبوط."], [/bad id photo/, "صورة البطاقة مش مقبولة. جرب صورة تانية."], [/bad photo/, "الصورة مش مقبولة. جرب صورة تانية."],
+  [/bad times/, "وقت البداية والنهاية مش مظبوط (النهاية لازم تكون بعد البداية)."], [/bad religion/, "الديانة مش مقبولة."],
   [/employee_private_nid/, "الرقم القومي ده متسجل لموظف تاني."], [/no employee/, "حسابك مش مربوط بكود موظف."]);
 function errMsg(e) { const m0 = String(e?.message || e); for (const [re, txt] of CRM_ERR) if (re.test(m0)) return m0.replace(new RegExp(".*?" + re.source + ".*", "s"), txt); if (e?.readOnly) return e.message; const m = String(e?.message || e); if (/not allowed|permission|policy|42501/i.test(m)) return "مالكش صلاحية تعمل ده."; return `حصلت مشكلة: ${m}`; }
 
 // ---------------------------------------------------------------- boot / auth
 // GitHub Pages lets browsers keep the page for up to 10 minutes. If a newer
 // build is out, reload once so nobody has to press Ctrl+Shift+R.
-const BUILD = "202612092100";
+const BUILD = "202612101400";
 // A plain reload can come back from the browser's cache (GitHub Pages lets it keep
 // pages for 10 minutes), still on the old build. Asking for the page under a new
 // address skips that cache, so every file comes from the new build.
@@ -213,6 +214,7 @@ const clockFmt = new Intl.DateTimeFormat(LOCALE, { timeZone: "Africa/Cairo", wee
 const timeFmt = new Intl.DateTimeFormat(LOCALE, { timeZone: "Africa/Cairo", hour: "numeric", minute: "2-digit", second: "2-digit" });
 function tick() {
   const d = new Date();
+  brkTick(d);
   document.querySelectorAll("[data-clock]").forEach((el) => (el.textContent = timeFmt.format(d)));
   document.querySelectorAll("[data-date]").forEach((el) => (el.textContent = clockFmt.format(d)));
   document.querySelectorAll("[data-due]").forEach((el) => { const left = Number(el.dataset.due) - Date.now(); el.textContent = `${left < 0 ? "متأخر" : "فاضل"} ${hm(left)}`; el.classList.toggle("p-bad", left < 0); el.classList.toggle("p-warn", left >= 0); });
@@ -259,7 +261,7 @@ async function refresh(month = S?.meta.month) {
   try {
     const LR = loadR();
     // everything that doesn't depend on the page's own data is asked for in the same round
-    const [s0, tr0, rec0, todo0, dev0, crm0, com0, mycom0, ns0] = await Promise.all([
+    const [s0, tr0, rec0, todo0, dev0, crm0, com0, mycom0, ns0, bm0, nt0] = await Promise.all([
       db.load(month, LR),
       db.loadTraining(LR).catch(() => null),
       (LR.admin || LR.recruiter) && (R.admin || R.recruiter) ? db.loadRecruit().catch(() => null) : null,
@@ -269,8 +271,10 @@ async function refresh(month = S?.meta.month) {
       !VIEW && (R.commissions || R.commissions_view) ? db.loadCom().catch(() => null) : null,
       !VIEW && ME.code ? db.myCommissions().catch(() => []) : [],
       !VIEW && (R.admin || R.emp_docs) ? db.newStaff().catch(() => null) : null,
+      !VIEW && ME.code ? db.myBreak().catch(() => null) : null,
+      !VIEW && ME.code ? db.myNotify().catch(() => null) : null,
     ]);
-    NEWSTAFF = ns0;
+    NEWSTAFF = ns0; BRK_ME = bm0; NOTIFY = nt0;
     S = s0; TR = tr0; REC = rec0; TODO = todo0;
     if (ME.code && !VIEW && !RETRIED && !S.employees.some((e) => e.code === ME.code)) {
       RETRIED = true;
@@ -328,6 +332,7 @@ async function beforeTab() {
     job(tab === "home" && ME.code && !VIEW, () => punchLoad()),
     job(tab === "home" && ME.code && !VIEW, () => profileLoad()),
     job(tab === "home" && ME.code && !VIEW, async () => { BDAY = await db.birthdays(1).catch(() => null); }),
+    job(tab === "set", async () => { BRK = await db.teamBreaks().catch(() => null); }),
     job(tab === "empdata", async () => { PSTAT = await db.profilesStatus().catch(() => null); if (PROFSEL) await profileOpen(PROFSEL); }),
     job(tab === "daily", async () => { PLIST = await db.punchList(S.meta.month).catch(() => null); }),
     job(tab === "weekly" || tab === "reports" || tab === "trainees" || (tab === "home" && ME.code), () => evalLoad()),
@@ -441,6 +446,64 @@ const fold = (ik, title, body, open = false, extra = "") => { const [ic, key = i
 
 // Personal data (neon/024_employee_data.sql). An employee completes their own from the home page;
 // the admin and anyone with "بيانات الموظفين" see everyone's on their own page.
+// Break time (neon/026_break_prayer.sql): each team has a window; the person sees theirs on the home page and
+// is alerted when it starts, shortly before it ends, and when it ends. Not on weekly days off or holidays.
+let BRK_ME = null, NOTIFY = null, BRK = null;
+const BRK_SEEN = new Set();
+const cairoHM = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Cairo", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+const nowMin = (d = new Date()) => { const [h, m] = cairoHM.format(d).split(":").map(Number); return h * 60 + m; };
+const breakActive = () => !VIEW && !!ME?.code && !!BRK_ME && !!E && E.st.breakOn !== false && E.st.breakOn !== 0 && !!empBy(ME.code) && E.dayRow(empBy(ME.code), today()).type === "يوم عمل";
+function brkStateText(d = new Date()) {
+  const s = toMin(BRK_ME.start), e = toMin(BRK_ME.end), n = nowMin(d);
+  return n < s ? `بعد ${s - n} دقيقة` : n < e ? `جاري، باقي ${e - n} دقيقة` : "خلص النهارده";
+}
+function alertBar(text) {
+  document.getElementById("alertBar")?.remove();
+  const el = document.createElement("div");
+  el.id = "alertBar"; el.className = "alert-bar"; el.setAttribute("role", "alert");
+  el.innerHTML = `${icon("bell")}<span class="grow">${esc(text)}</span><button type="button" class="btn ghost icon-only" data-alertx aria-label="إغلاق">${icon("x")}</button>`;
+  document.body.appendChild(el);
+  try { navigator.vibrate?.([200, 100, 200]); } catch { /* not every phone vibrates */ }
+  setTimeout(() => el.isConnected && el.remove(), 120000);
+}
+function brkTick(d) {
+  if (!breakActive()) return;
+  const live = document.querySelector("[data-brkstate]");
+  if (live) live.textContent = brkStateText(d);
+  if (NOTIFY?.break === false) return;
+  const n = nowMin(d), s = toMin(BRK_ME.start), e = toMin(BRK_ME.end), w = N0(E.st.breakWarn);
+  const fire = (kind, at, text) => {
+    const key = `${today()}|${kind}`;
+    if (!BRK_SEEN.has(key) && n >= at && n <= at + 2) { BRK_SEEN.add(key); alertBar(text); }
+  };
+  fire("start", s, `بدأ البريك لحد ${to12(e)} (${e - s} دقيقة)`);
+  if (w > 0 && e - w > s) fire("warn", e - w, `فاضل ${w} دقايق على نهاية البريك`);
+  fire("end", e, "انتهى وقت البريك، يلا نرجع للشغل");
+}
+function breakCard() {
+  if (!breakActive()) return "";
+  return `<div class="card"><h2>${icon("clock")}البريك</h2>
+    <p>فريقك: <b>${esc(BRK_ME.team)}</b>. بريكك من <b class="tabnum">${to12(toMin(BRK_ME.start))}</b> لـ <b class="tabnum">${to12(toMin(BRK_ME.end))}</b>
+      <span class="pill p-acc" data-brkstate>${brkStateText()}</span></p>
+    <label class="row" for="ntBreak"><input id="ntBreak" type="checkbox" data-notify="break"${NOTIFY?.break === false ? "" : " checked"}> نبّهني عند بداية البريك ونهايته</label></div>`;
+}
+function breakSettingsCard() {
+  const rows = (BRK || []).map((b) => `<tr><td>${esc(b.team)}</td><td class="num">${b.members}</td>
+    <td><input type="time" data-bstart="${b.team_id}" value="${esc(b.start_time || "")}" aria-label="بداية بريك ${esc(b.team)}"></td>
+    <td><input type="time" data-bend="${b.team_id}" value="${esc(b.end_time || "")}" aria-label="نهاية بريك ${esc(b.team)}"></td>
+    <td><div class="row nowrap"><button type="button" class="btn sm primary" data-bsave="${b.team_id}">حفظ</button>${b.start_time ? `<button type="button" class="btn sm" data-bclear="${b.team_id}">مسح</button>` : ""}</div></td></tr>`).join("");
+  return `<div class="card"><h2>${icon("clock")}البريك والصلاة</h2>
+    <p class="note">البريك لكل فريق في وقت مختلف عشان الزحمة تتوزع. كل موظف بيشوف بريك فريقه في صفحته، وبيتنبه في بدايته ونهايته. مفيش تنبيه في الإجازات الأسبوعية والرسمية.</p>
+    <form class="add">
+      <label class="row" for="sBreakOn"><input id="sBreakOn" type="checkbox" data-sflag="breakOn"${E.st.breakOn !== false ? " checked" : ""}> تفعيل تنبيه البريك</label>
+      <label>مدة البريك الافتراضية (دقيقة)<input type="number" min="5" max="180" step="5" data-s="breakMin" value="${esc(E.st.breakMin)}"></label>
+      <label>تنبيه قبل نهاية البريك بـ (دقيقة، 0 = من غير)<input type="number" min="0" max="30" step="1" data-s="breakWarn" value="${esc(E.st.breakWarn)}"></label>
+      <label class="row" for="sPrayerOn"><input id="sPrayerOn" type="checkbox" data-sflag="prayerOn"${E.st.prayerOn !== false ? " checked" : ""}> تفعيل تذكير الصلاة (الخطوة الجاية)</label>
+      <label>مدة الصلاة (دقيقة)<input type="number" min="5" max="60" step="5" data-s="prayerMin" value="${esc(E.st.prayerMin)}"></label></form>
+    ${BRK === null ? '<p class="note">شغّل neon/026_break_prayer.sql في Neon الأول عشان تحدد بريك الفرق.</p>'
+      : `<div class="tbl flat"><table><thead><tr><th>الفريق</th><th>عدد الأفراد</th><th>بداية البريك</th><th>نهاية البريك</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`}</div>`;
+}
+
 // New people on the fingerprint device (neon/025_new_staff.sql): the list, completing their data, and
 // the registration link sent on WhatsApp. Completing (salary, training, invite) is the admin's; the
 // people with "بيانات الموظفين" see the list and fill the personal data.
@@ -448,7 +511,7 @@ let NEWSTAFF = null, NSOPEN = "", NSWA = null;
 function newStaffCard() {
   if (NEWSTAFF === null) return "";
   if (!NEWSTAFF.length) return `<div class="card"><h2>${icon("fingerprint")}موظفين جدد على جهاز البصمة</h2><p class="note">مفيش موظف جديد محتاج استكمال دلوقتي.</p></div>`;
-  const miss = (x) => [!x.has_employee ? "لسه مش موظف" : "", x.has_employee && !x.has_name ? "الاسم" : "", !x.has_salary ? "المرتب" : "", !x.has_phone ? "الموبايل" : "",
+  const miss = (x) => [!x.has_employee ? "لسه مش موظف" : "", x.has_employee && !x.has_name ? "الاسم" : "", !x.has_salary ? "المرتب" : "", !x.has_phone ? "الموبايل" : "", x.has_employee && !x.has_religion ? "الديانة" : "",
     x.has_employee && x.experience !== "experienced" && !x.has_training ? "الخبرة أو التدريب" : ""].filter(Boolean).map((t) => `<span class="pill p-warn">${t}</span>`).join(" ");
   const rows = NEWSTAFF.map((x) => `<tr><td>${esc(x.code)}</td><td>${esc(x.has_name ? x.name : "-")}</td><td>${fmtDate(String(x.first_seen).slice(0, 10))}</td><td>${miss(x)}</td>
     <td><div class="row nowrap">${R.admin ? `<button type="button" class="btn sm primary" data-ns="${esc(x.code)}">${icon("pencil")}استكمال</button>` : ""}<button type="button" class="btn sm" data-nsx="${esc(x.code)}">تجاهل</button></div></td></tr>`).join("");
@@ -583,7 +646,8 @@ function profPanel() {
   };
   return `<section class="card" aria-label="بيانات ${esc(name)}"><h2>${esc(name)} <span class="note">(${esc(PROFSEL)})</span></h2>
     <table class="kv"><tbody><tr><th>الموبايل</th><td dir="ltr">${esc(p.phone || "-")}</td></tr><tr><th>الرقم القومي</th><td dir="ltr">${esc(p.national_id || "-")}</td></tr>
-    <tr><th>تاريخ الميلاد</th><td>${p.birth_date ? esc(String(p.birth_date).slice(0, 10).split("-").reverse().join("/")) : "-"}</td></tr><tr><th>موافقة الموظف على تسجيل بياناته</th><td>${p.consented ? "موافق" : "لسه"}</td></tr></tbody></table>
+    <tr><th>تاريخ الميلاد</th><td>${p.birth_date ? esc(String(p.birth_date).slice(0, 10).split("-").reverse().join("/")) : "-"}</td></tr>
+    <tr><th>الديانة (من صورة البطاقة)</th><td><select data-religion="${esc(PROFSEL)}" aria-label="الديانة">${opts([["muslim", "مسلم"], ["christian", "مسيحي"], ["other", "غير ذلك"]], p.religion || "", "لسه ما اتحددتش")}</select></td></tr><tr><th>موافقة الموظف على تسجيل بياناته</th><td>${p.consented ? "موافق" : "لسه"}</td></tr></tbody></table>
     <div class="row">${shot("photo", "الصورة الشخصية", p.has_photo)}${shot("id_front", "البطاقة (الوش)", p.has_id_front)}${shot("id_back", "البطاقة (الضهر)", p.has_id_back)}</div>
     <form id="profAdminForm" data-code="${esc(PROFSEL)}" autocomplete="off"><h3>تسجيل أو تعديل</h3><p class="note">اللي تسيبه فاضي بيفضل زي ما هو.</p>
       <div class="grid-form">
@@ -600,11 +664,11 @@ function empdata() {
   const staff = newStaffCard() + nsPanel();
   if (PSTAT === null) return staff + empty("lock", "الصفحة دي لسه مش جاهزة", "شغّل neon/024_employee_data.sql في Neon الأول، وبعدين حدّث الصفحة.");
   const ok = (b) => (b ? '<span class="pill p-ok">متسجل</span>' : '<span class="pill p-mute">ناقص</span>');
-  const done = PSTAT.filter((x) => x.has_phone && x.has_nid && x.has_birth && x.has_photo && x.has_id).length;
-  const rows = PSTAT.map((x) => `<tr${PROFSEL === x.code ? ' class="dirty"' : ""}><td>${esc(x.code)}</td><td>${esc(x.name)}</td><td>${ok(x.has_phone)}</td><td>${ok(x.has_nid)}</td><td>${ok(x.has_birth)}</td><td>${ok(x.has_photo)}</td><td>${ok(x.has_id)}</td>
+  const done = PSTAT.filter((x) => x.has_phone && x.has_nid && x.has_birth && x.has_photo && x.has_id && x.has_religion).length;
+  const rows = PSTAT.map((x) => `<tr${PROFSEL === x.code ? ' class="dirty"' : ""}><td>${esc(x.code)}</td><td>${esc(x.name)}</td><td>${ok(x.has_phone)}</td><td>${ok(x.has_nid)}</td><td>${ok(x.has_birth)}</td><td>${ok(x.has_religion)}</td><td>${ok(x.has_photo)}</td><td>${ok(x.has_id)}</td>
     <td><button type="button" class="btn sm" data-pf="${esc(x.code)}">${icon("pencil")}فتح</button></td></tr>`).join("");
   return `${staff}<p class="note">${done} من ${PSTAT.length} موظف كملوا بياناتهم. الرقم القومي وصور البطاقات بتتشاف من الصفحة دي بس، وكل مرة حد يفتح صورة بطاقة بتتسجل.</p>
-    <div class="tbl"><table><thead><tr><th>الكود</th><th>الاسم</th><th>الموبايل</th><th>الرقم القومي</th><th>تاريخ الميلاد</th><th>الصورة الشخصية</th><th>صورة البطاقة</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>${profPanel()}`;
+    <div class="tbl"><table><thead><tr><th>الكود</th><th>الاسم</th><th>الموبايل</th><th>الرقم القومي</th><th>تاريخ الميلاد</th><th>الديانة</th><th>الصورة الشخصية</th><th>صورة البطاقة</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>${profPanel()}`;
 }
 
 // A short walk through the home page, shown once on each device (and again if the browser forgets it).
@@ -670,6 +734,7 @@ function home(ym) {
     <div class="row"><button class="btn primary" data-go="field">${icon("map-pin")}سجل تواجدي</button><button class="btn" data-go="mine">${icon("calendar-event")}اطلب إذن أو إجازة</button>
     ${lastCheck ? `<span class="note">آخر تسجيل: ${esc(checkKind(lastCheck.kind))} ${fmtTs(lastCheck.ts)}</span>` : ""}</div></div>
   ${profileCard()}
+  ${breakCard()}
   ${punchCard()}
   ${todoCard()}
   ${fresh.length ? `<div class="banner">${icon("bell")}عندك ${fresh.length} ${fresh.length === 1 ? "إجراء جديد" : "إجراءات جديدة"} من الإدارة. راجعها في (الجزاءات والمنح) تحت وأكد إنك اطلعت.</div>` : ""}
@@ -2116,6 +2181,7 @@ function settings() {
     <label>رصيد الأذونات الشهري (ساعات)<input type="number" step="0.5" data-s="permAllowH" value="${esc(st.permAllowH)}"></label>
     <label>وحدة خصم الإذن (دقيقة)<input type="number" step="15" min="0" data-s="permUnit" value="${esc(st.permUnit)}"></label></form>
   <div class="row"><span class="note">الإجازة الأسبوعية:</span>${DAYS.map((d, i) => `<label class="row" style="gap:4px"><input type="checkbox" data-wk="${i}"${st.weekend.includes(i) ? " checked" : ""}>${d}</label>`).join("")}</div></div>
+  ${breakSettingsCard()}
   <div class="tiers">${tierT("lateTiers", "شرائح خصم التأخير")}${tierT("earlyTiers", "شرائح خصم الانصراف المبكر")}
   <div class="card"><h2>الإجازات الرسمية</h2>${(st.holidays || []).slice().sort().map((h) => `<div class="row"><span>${h.split("-").reverse().join("/")}</span><button class="btn danger" data-hdel="${h}">حذف</button></div>`).join("")}
     <div class="row"><input type="date" id="hNew" aria-label="تاريخ الإجازة الرسمية الجديدة"><button class="btn" id="hAdd">${icon("plus")}إضافة</button></div></div></div>`;
@@ -2989,6 +3055,14 @@ document.addEventListener("click", async (ev) => {
   if (d.nsx) { if (await ask(`تشيل الكود ${d.nsx} من القايمة؟`, "استخدمها لكود مش موظف (كود تجربة مثلاً). مش هتظهر القايمة دي تاني للكود ده.", "شيله")) act(async () => { await db.newStaffDismiss(d.nsx); if (NSOPEN === d.nsx) NSOPEN = ""; }, "اتشال من القايمة"); return; }
   if (d.nswa) { try { await nsWhatsApp(d.nswa); } catch (e) { toast(errMsg(e), true); } render(); return; }
   if (d.nscopy !== undefined) { try { await navigator.clipboard.writeText(NSWA.text); toast("اتنسخت الرسالة"); } catch { toast("مقدرتش أنسخ. افتح واتساب من الزرار", true); } return; }
+  if (d.alertx !== undefined) { $("#alertBar")?.remove(); return; }
+  if (d.bsave) {
+    const s = document.querySelector(`[data-bstart="${d.bsave}"]`)?.value, e = document.querySelector(`[data-bend="${d.bsave}"]`)?.value;
+    if (!s || !e) { toast("اكتب بداية ونهاية البريك", true); return; }
+    if (toMin(e) <= toMin(s)) { toast("نهاية البريك لازم تكون بعد بدايته", true); return; }
+    act(async () => { await db.breakSet(Number(d.bsave), s, e); }, "اتحفظ بريك الفريق"); return;
+  }
+  if (d.bclear) { act(async () => { await db.breakClear(Number(d.bclear)); }, "اتمسح بريك الفريق"); return; }
   if (d.pf) { await profileOpen(d.pf); render(); return; }
   if (d.pimg) { try { PROFIMG[d.pimg] = (await db.profileImage(...d.pimg.split("|"))) || ""; } catch (e) { toast(errMsg(e), true); } render(); return; }
   if (d.tour) { tourStep(d.tour); return; }
@@ -3275,6 +3349,23 @@ document.addEventListener("change", async (ev) => {
   if (d.team) { act(() => db.updateTeam(Number(d.team), { [d.f]: t.value }), "اتحفظ"); return; }
   if (d.user && d.f === "code") { act(() => db.updateUser(d.user, { code: t.value }), "اتحفظ"); return; }
   if (d.user && d.role) { const u = S.users.find((x) => x.id === d.user); const roles = new Set(u.roles); t.checked ? roles.add(d.role) : roles.delete(d.role); act(() => db.updateUser(d.user, { roles: [...roles] }), "اتحفظ"); return; }
+  if (d.sflag) { saveSettings((s) => { s[d.sflag] = t.checked; }); return; }
+  if (d.bstart !== undefined) {
+    const end = document.querySelector(`[data-bend="${d.bstart}"]`);
+    if (end && !end.value && t.value) { const m = toMin(t.value) + (N0(E.st.breakMin) || 30); end.value = `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`; }
+    return;
+  }
+  if (d.notify) {
+    const cur = NOTIFY || { prayer: true, break: true };
+    try { await db.myNotifySet(d.notify === "prayer" ? t.checked : cur.prayer, d.notify === "break" ? t.checked : cur.break); NOTIFY = { ...cur, [d.notify]: t.checked }; toast("اتحفظ"); }
+    catch (e) { toast(errMsg(e), true); }
+    render(); return;
+  }
+  if (d.religion) {
+    try { await db.profileReligionSet(d.religion, t.value || null); PSTAT = await db.profilesStatus().catch(() => PSTAT); await profileOpen(d.religion); toast("اتحفظت الديانة"); }
+    catch (e) { toast(errMsg(e), true); }
+    render(); return;
+  }
   if (d.s) { saveSettings((s) => { s[d.s] = t.type === "time" ? t.value : Number(t.value); }); return; }
   if (d.wk != null) { const i = Number(d.wk); saveSettings((s) => { s.weekend = t.checked ? [...new Set([...s.weekend, i])] : s.weekend.filter((x) => x !== i); }); return; }
   if (d.tier) { saveSettings((s) => { s[d.tier][Number(d.i)][Number(d.j)] = Number(t.value); s[d.tier].sort((a, b) => a[0] - b[0]); }); return; }

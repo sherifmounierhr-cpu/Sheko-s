@@ -106,6 +106,9 @@ input[type=checkbox], input[type=radio] { width: 18px; height: 18px; accent-colo
 .card.bday { display: flex; flex-direction: row; align-items: center; gap: 12px; background: var(--gold-soft); border-color: var(--gold); }
 .bday .ic { width: 28px; height: 28px; color: var(--gold); flex: none; }
 .bday p { margin: 4px 0 0; color: var(--ink); }
+.alert-bar { position: fixed; inset-inline: 12px; top: calc(12px + env(safe-area-inset-top, 0px)); z-index: 90; display: flex; align-items: center; gap: 10px; background: var(--ink); color: var(--surface); border-radius: var(--r-card); box-shadow: var(--shadow); padding: 12px 14px; max-width: 560px; margin-inline: auto; font-weight: 600; }
+.alert-bar .ic { flex: none; }
+.alert-bar .btn { color: inherit; }
 .prof-fig { margin: 0; display: grid; gap: 4px; max-width: 100%; }
 .prof-fig figcaption { color: var(--muted); font-size: 13px; }
 .menu { position: relative; }

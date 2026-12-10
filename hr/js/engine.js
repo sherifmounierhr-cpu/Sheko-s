@@ -8,6 +8,7 @@ export const DEFAULT_SETTINGS = {
   permAllowH: 2, permUnit: 60, holidays: [], maxPenaltyDays: 5,
   lateTiers: [[0, 0], [16, 0.25], [31, 0.5], [61, 1]],
   earlyTiers: [[0, 0], [1, 0.25], [61, 0.5], [121, 1]],
+  breakOn: true, breakMin: 30, breakWarn: 5, prayerOn: true, prayerMin: 15,   // break time and prayer reminders (neon/026)
 };
 
 export const toMin = (t) => { if (!t) return null; const [h, m] = String(t).split(":").map(Number); return h * 60 + m; };
