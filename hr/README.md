@@ -397,12 +397,12 @@ team's break at a different time so the break room is not crowded. This step is 
   functions and reads no table. Run it in the Neon SQL Editor after 026.
 - `hr/sw.js` is the service worker. It shows each alert, and opens the portal when it is tapped. If the portal is
   open and visible the alert is shown silently, so a push is never dropped (iPhone cancels the address otherwise).
-- `functions/push` is a Neon Function that a schedule trigger runs every minute (`* * * * *`). It uses the same
+- `functions/push` is a Neon Function (a plain fetch handler, no framework) that a schedule trigger runs every minute (`* * * * *`). It uses the same
   rules as the portal (`hr/js/alerts.js`), takes a claim per person, day and kind so nothing is sent twice,
   encrypts the message for each phone (Web Push with VAPID, written with `node:crypto`, checked against the
   `http_ece` decryptor), and removes phones that no longer exist. The signing key is made by the function on its
   first run and kept in the database; no secret is ever put in the repository or in the portal.
-- Build: `cd functions/push && npm install && npm run build` gives `dist/index.mjs` (about 115 KB), which is what gets
+- Build: `cd functions/push && npm install && npm run build` gives `dist/index.mjs` (about 95 KB), which is what gets
   deployed. Settings > "البريك والصلاة" shows the admin when the sender last ran, how many phones are signed up and
   how many alerts went out today.
 

@@ -1,2 +1,2 @@
 { "name": "everest-push", "private": true, "type": "module", "scripts": { "build": "node build.mjs" },
-  "dependencies": { "@neon/functions": "^0.11.0", "hono": "^4", "pg": "^8" }, "devDependencies": { "esbuild": "^0.25" } }
+  "dependencies": { "@neon/functions": "^0.11.0", "pg": "^8" }, "devDependencies": { "esbuild": "^0.25" } }

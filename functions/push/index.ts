@@ -1,6 +1,5 @@
 // Sends the break and prayer alerts to people's phones. Runs every minute (a schedule trigger), works out who is
 // due an alert with the SAME rules the portal uses (hr/js/alerts.js), and sends it once per person per day per kind.
-import { Hono } from "hono";
 import { Pool } from "pg";
 import { attachDatabasePool } from "@neon/functions";
 import { dueAlerts } from "../../hr/js/alerts.js";
@@ -73,10 +72,11 @@ export async function run(now = new Date()) {
   return out;
 }
 
-const app = new Hono();
-app.all("*", async (c) => {
-  // only the schedule trigger may call this
-  if (!c.req.header("x-neon-trigger-invocation-id")) return c.json({ error: "not allowed" }, 403);
-  try { return c.json(await run()); } catch (e: any) { console.error(e); return c.json({ error: "failed" }, 500); }
-});
-export default app;
+// only the schedule trigger may call this
+export default {
+  async fetch(req: Request): Promise<Response> {
+    const json = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status, headers: { "content-type": "application/json" } });
+    if (!req.headers.get("x-neon-trigger-invocation-id")) return json({ error: "not allowed" }, 403);
+    try { return json(await run()); } catch (e: any) { console.error(e); return json({ error: "failed" }, 500); }
+  },
+};
