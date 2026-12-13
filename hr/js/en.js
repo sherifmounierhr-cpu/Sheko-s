@@ -315,7 +315,7 @@ export const EN = {
   "التنبيهات اتفعلت على الموبايل ده": "Alerts are on for this phone",
   "التنبيهات اتوقفت على الموبايل ده": "Alerts are off for this phone",
   "التنبيهات لسه بتتجهز على السيرفر. جرّب كمان دقيقة.": "Alerts are still being prepared on the server. Try again in a minute.",
-  "مسموحش بالتنبيهات. فعّلها من إعدادات المتصفح وجرّب تاني.": "Alerts were not allowed. Turn them on in the browser settings and try again.",
+  "مسموحش بالتنبيهات. فعّلها من إعدادات الإشعارات للتطبيق أو للموقع وجرّب تاني.": "Alerts were not allowed. Turn them on in the notification settings for the app or the site and try again.",
   "تنبيهات الموبايل: شغّل neon/027_push.sql في Neon عشان تتفعل.": "Phone alerts: run neon/027_push.sql in Neon to turn them on.",
   "المرسل لسه ما اشتغلش": "The sender has not run yet",
   "المرسل شغال دلوقتي": "The sender is running now",
