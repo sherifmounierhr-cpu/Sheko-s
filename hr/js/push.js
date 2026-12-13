@@ -1,7 +1,7 @@
 // Phone alerts when the portal is closed (step 3): turning them on, off, and testing them on this phone.
 // The phone gets a push address from its browser, which the portal saves (neon/027_push.sql); a Neon Function then
 // sends the break and prayer alerts to it (functions/push). Nothing here sends anything on its own.
-import * as db from "./db.js?v=202612101800";
+import * as db from "./db.js?v=202612131600";
 
 const toKey = (b64) => { const s = atob(b64.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(b64.length / 4) * 4, "=")); return Uint8Array.from(s, (c) => c.charCodeAt(0)); };
 const enc = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -26,16 +26,19 @@ async function registration() {
 }
 const save = (sub) => { const j = sub.toJSON(); return db.pushRegister(j.endpoint, j.keys.p256dh, j.keys.auth); };
 
+// a step that never answers would leave the button stuck, so each one has a time limit and names itself
+const step = (name, p, ms = 20000) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error(`التنبيهات وقفت عند خطوة (${name}). اقفل البوابة وافتحها تاني وجرّب، ولو اتكررت ابعت الخطوة دي للدعم.`)), ms))]);
+
 export async function enablePush() {
-  const key = await db.pushPublicKey();
+  const key = await step("جلب مفتاح السيرفر", db.pushPublicKey());
   if (!key) throw new Error("التنبيهات لسه بتتجهز على السيرفر. جرّب كمان دقيقة.");
-  if ((await Notification.requestPermission()) !== "granted") throw new Error("مسموحش بالتنبيهات. فعّلها من إعدادات المتصفح وجرّب تاني.");
-  const reg = await registration();
-  let sub = await reg.pushManager.getSubscription();
+  if ((await step("إذن المتصفح", Notification.requestPermission(), 60000)) !== "granted") throw new Error("مسموحش بالتنبيهات. فعّلها من إعدادات المتصفح وجرّب تاني.");
+  const reg = await step("تشغيل خدمة التنبيهات", registration());
+  let sub = await step("قراءة العنوان الحالي", reg.pushManager.getSubscription());
   // an address made with another key can't be used any more
   if (sub && enc(sub.options?.applicationServerKey || new ArrayBuffer(0)) !== key) { await sub.unsubscribe(); sub = null; }
-  sub ||= await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: toKey(key) });
-  await save(sub);
+  sub ||= await step("تسجيل الجهاز عند خدمة التنبيهات", reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: toKey(key) }), 30000);
+  await step("حفظ الجهاز", save(sub));
 }
 
 export async function disablePush() {

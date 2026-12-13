@@ -311,6 +311,7 @@ export const EN = {
   "فعّل التنبيهات": "Turn on alerts",
   "التنبيهات مقفولة من إعدادات المتصفح للموقع ده. افتح إعدادات الموقع، اسمح بالإشعارات، وارجع جرّب تاني.": "Alerts are blocked in the browser settings for this site. Open the site settings, allow notifications, and try again.",
   "على الأيفون لازم تضيف البوابة لشاشة الرئيسية الأول: دوس زرار المشاركة، اختار (إضافة إلى الشاشة الرئيسية)، افتح البوابة من الأيقونة الجديدة، وبعدين فعّل التنبيهات من هنا.": "On iPhone, first add the portal to your Home Screen: tap the Share button, choose Add to Home Screen, open the portal from the new icon, then turn on alerts here.",
+  "التنبيهات وقفت عند خطوة ({}). اقفل البوابة وافتحها تاني وجرّب، ولو اتكررت ابعت الخطوة دي للدعم.": "Alerts stopped at the step ({}). Close the portal, reopen it and try again. If it repeats, send this step to support.",
   "التنبيهات اتفعلت على الموبايل ده": "Alerts are on for this phone",
   "التنبيهات اتوقفت على الموبايل ده": "Alerts are off for this phone",
   "التنبيهات لسه بتتجهز على السيرفر. جرّب كمان دقيقة.": "Alerts are still being prepared on the server. Try again in a minute.",
