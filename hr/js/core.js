@@ -1,14 +1,14 @@
-import * as db from "./db.js?v=202612201213";
-import { DAYS, toMin, dur, monthDays, createEngine, readExport } from "./engine.js?v=202612201213";
-import { SECTIONS, CRITERIA } from "./applyForm.js?v=202612201213";
-import { LANG, LOCALE, setLang, startTranslation, tr, loadEnglish } from "./i18n.js?v=202612201213";
-import { readSheets } from "./xlsx.js?v=202612201213";
-import * as P from "./punch.js?v=202612201213";
-import { shrink } from "./photo.js?v=202612201213";
-import { prayerTimes, PRAYER_NAMES } from "./prayer.js?v=202612201213";
-import { dueAlerts, prayersOn, placeOf } from "./alerts.js?v=202612201213";
-import { pushState, enablePush, disablePush, testPush, resyncPush } from "./push.js?v=202612201213";
-import { scopeAs, scopeEval, scopeTodos, scopeLive, scopeCrm, decidesFor, bossesOf } from "./viewas.js?v=202612201213";
+import * as db from "./db.js?v=202612201257";
+import { DAYS, toMin, dur, monthDays, createEngine, readExport } from "./engine.js?v=202612201257";
+import { SECTIONS, CRITERIA } from "./applyForm.js?v=202612201257";
+import { LANG, LOCALE, setLang, startTranslation, tr, loadEnglish } from "./i18n.js?v=202612201257";
+import { readSheets } from "./xlsx.js?v=202612201257";
+import * as P from "./punch.js?v=202612201257";
+import { shrink } from "./photo.js?v=202612201257";
+import { prayerTimes, PRAYER_NAMES } from "./prayer.js?v=202612201257";
+import { dueAlerts, prayersOn, placeOf } from "./alerts.js?v=202612201257";
+import { pushState, enablePush, disablePush, testPush, resyncPush } from "./push.js?v=202612201257";
+import { scopeAs, scopeEval, scopeTodos, scopeLive, scopeCrm, decidesFor, bossesOf } from "./viewas.js?v=202612201257";
 import { ST } from "./state.js";
 
 await loadEnglish();
@@ -123,7 +123,7 @@ function errMsg(e) { const m0 = String(e?.message || e); for (const [re, txt] of
 // ---------------------------------------------------------------- boot / auth
 // GitHub Pages lets browsers keep the page for up to 10 minutes. If a newer
 // build is out, reload once so nobody has to press Ctrl+Shift+R.
-const BUILD = "202612201213";
+const BUILD = "202612201257";
 // A plain reload can come back from the browser's cache (GitHub Pages lets it keep
 // pages for 10 minutes), still on the old build. Asking for the page under a new
 // address skips that cache, so every file comes from the new build.
@@ -199,6 +199,7 @@ const typing = () => { const a = document.activeElement; return a && $("#main").
 async function loadLive() {
   try {
     ST.LIVE = await db.live(today()); if (ST.VSCOPE) ST.LIVE = scopeLive(ST.LIVE, ST.VSCOPE); ST.LIVE_AT = timeFmt.format(new Date());
+    ST.BRK = await db.teamBreaks().catch(() => null);
     await loadThreads("meetings", [...ST.LIVE.meetings.map((m) => m.id), ...ST.S.meetings.filter((m) => m.rawStatus === "pending").map((m) => m.id)]);
     if (ST.tab === "live" && !typing()) render();
   } catch (e) { toast(errMsg(e), true); }
@@ -351,34 +352,34 @@ export function render() {
 // VIEWS maps a tab key to its file and function; TABV keeps the functions already loaded.
 const TABV = {}, MODP = {};
 const VIEWS = {
-  empdata: { load: () => import("./tabs/empdata.js?v=202612201213"), fn: "empdata" },
-  com: { load: () => import("./tabs/com.js?v=202612201213"), fn: "com" },
-  mycom: { load: () => import("./tabs/mycom.js?v=202612201213"), fn: "mycom" },
-  leads: { load: () => import("./tabs/shared-crm-leads.js?v=202612201213"), fn: "leads" },
-  crm: { load: () => import("./tabs/crm.js?v=202612201213"), fn: "crm" },
-  org: { load: () => import("./tabs/org.js?v=202612201213"), fn: "org" },
-  tasks: { load: () => import("./tabs/tasks.js?v=202612201213"), fn: "tasks" },
-  reports: { load: () => import("./tabs/reports.js?v=202612201213"), fn: "reports" },
-  home: { load: () => import("./tabs/home.js?v=202612201213"), fn: "home" },
-  inbox: { load: () => import("./tabs/inbox.js?v=202612201213"), fn: "inbox" },
-  field: { load: () => import("./tabs/field.js?v=202612201213"), fn: "field" },
-  live: { load: () => import("./tabs/live.js?v=202612201213"), fn: "live" },
-  actions: { load: () => import("./tabs/actions.js?v=202612201213"), fn: "actions" },
-  dash: { load: () => import("./tabs/dash.js?v=202612201213"), fn: "dash" },
-  mine: { load: () => import("./tabs/mine.js?v=202612201213"), fn: "mine" },
-  train: { load: () => import("./tabs/train.js?v=202612201213"), fn: "train" },
-  requests: { load: () => import("./tabs/requests.js?v=202612201213"), fn: "requests" },
-  daily: { load: () => import("./tabs/daily.js?v=202612201213"), fn: "daily" },
-  meet: { load: () => import("./tabs/meet.js?v=202612201213"), fn: "meet" },
-  weekly: { load: () => import("./tabs/weekly.js?v=202612201213"), fn: "weekly" },
-  recruit: { load: () => import("./tabs/recruit.js?v=202612201213"), fn: "recruit" },
-  upload: { load: () => import("./tabs/upload.js?v=202612201213"), fn: "upload" },
-  sum: { load: () => import("./tabs/sum.js?v=202612201213"), fn: "sum" },
-  trainees: { load: () => import("./tabs/trainees.js?v=202612201213"), fn: "trainees" },
-  pay: { load: () => import("./tabs/pay.js?v=202612201213"), fn: "pay" },
-  emp: { load: () => import("./tabs/emp.js?v=202612201213"), fn: "emp" },
-  content: { load: () => import("./tabs/content.js?v=202612201213"), fn: "content" },
-  set: { load: () => import("./tabs/settings.js?v=202612201213"), fn: "settings" },
+  empdata: { load: () => import("./tabs/empdata.js?v=202612201257"), fn: "empdata" },
+  com: { load: () => import("./tabs/com.js?v=202612201257"), fn: "com" },
+  mycom: { load: () => import("./tabs/mycom.js?v=202612201257"), fn: "mycom" },
+  leads: { load: () => import("./tabs/shared-crm-leads.js?v=202612201257"), fn: "leads" },
+  crm: { load: () => import("./tabs/crm.js?v=202612201257"), fn: "crm" },
+  org: { load: () => import("./tabs/org.js?v=202612201257"), fn: "org" },
+  tasks: { load: () => import("./tabs/tasks.js?v=202612201257"), fn: "tasks" },
+  reports: { load: () => import("./tabs/reports.js?v=202612201257"), fn: "reports" },
+  home: { load: () => import("./tabs/home.js?v=202612201257"), fn: "home" },
+  inbox: { load: () => import("./tabs/inbox.js?v=202612201257"), fn: "inbox" },
+  field: { load: () => import("./tabs/field.js?v=202612201257"), fn: "field" },
+  live: { load: () => import("./tabs/live.js?v=202612201257"), fn: "live" },
+  actions: { load: () => import("./tabs/actions.js?v=202612201257"), fn: "actions" },
+  dash: { load: () => import("./tabs/dash.js?v=202612201257"), fn: "dash" },
+  mine: { load: () => import("./tabs/mine.js?v=202612201257"), fn: "mine" },
+  train: { load: () => import("./tabs/train.js?v=202612201257"), fn: "train" },
+  requests: { load: () => import("./tabs/requests.js?v=202612201257"), fn: "requests" },
+  daily: { load: () => import("./tabs/daily.js?v=202612201257"), fn: "daily" },
+  meet: { load: () => import("./tabs/meet.js?v=202612201257"), fn: "meet" },
+  weekly: { load: () => import("./tabs/weekly.js?v=202612201257"), fn: "weekly" },
+  recruit: { load: () => import("./tabs/recruit.js?v=202612201257"), fn: "recruit" },
+  upload: { load: () => import("./tabs/upload.js?v=202612201257"), fn: "upload" },
+  sum: { load: () => import("./tabs/sum.js?v=202612201257"), fn: "sum" },
+  trainees: { load: () => import("./tabs/trainees.js?v=202612201257"), fn: "trainees" },
+  pay: { load: () => import("./tabs/pay.js?v=202612201257"), fn: "pay" },
+  emp: { load: () => import("./tabs/emp.js?v=202612201257"), fn: "emp" },
+  content: { load: () => import("./tabs/content.js?v=202612201257"), fn: "content" },
+  set: { load: () => import("./tabs/settings.js?v=202612201257"), fn: "settings" },
 };
 const viewMod = (t) => (MODP[t] ||= VIEWS[t].load());
 function loadTab(t) {

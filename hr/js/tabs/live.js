@@ -1,15 +1,32 @@
 // Split from the old single app.js. State lives in state.js (ST); shared helpers live in core.js.
-import * as db from "../db.js?v=202612201213";
-import { DAYS, toMin, dur, monthDays, createEngine, readExport } from "../engine.js?v=202612201213";
+import * as db from "../db.js?v=202612201257";
+import { DAYS, toMin, dur, monthDays, createEngine, readExport } from "../engine.js?v=202612201257";
 import { ST } from "../state.js";
 import { checkKind, empty, fmtDate, mapLink, officeTag, pill, thread } from "./common.js";
-import { canDecideMeet, empName, esc, nameOf, nowHM, staff, to12 } from "../core.js";
+import { icon, canDecideMeet, empName, esc, nameOf, nowHM, nowMin, staff, to12 } from "../core.js";
 
 
 // ---------------------------------------------------------------- live team board
 const liveMeet = (m) => ({ id: m.id, code: m.code, kind: m.kind || "", client: m.client || "", project: m.project || "", place: m.place || "", result: m.result || "",
   date: m.date, tFrom: String(m.time_from).slice(0, 5), tTo: String(m.time_to).slice(0, 5), status: db.toAr(m.status), rawStatus: m.status,
   decisionNote: m.decision_note || "", lat: m.lat, lng: m.lng });
+// Break overview (stage 4): every team's window, where it stands right now, and where the windows pile up.
+function breakBoard() {
+  const w = (ST.BRK || []).filter((b) => b.start_time && b.end_time).map((b) => ({ ...b, s: toMin(b.start_time), e: toMin(b.end_time) })).sort((a, b) => a.s - b.s || a.e - b.e);
+  if (!w.length) return "";
+  const n = nowMin(), inside = (x, t) => x.s <= t && t < x.e;
+  const at = (t) => w.filter((x) => inside(x, t)).reduce((a, x) => a + x.members, 0);
+  const total = w.reduce((a, x) => a + x.members, 0);
+  let peak = 0, peakAt = w[0].s;
+  for (const x of w) { const c = at(x.s); if (c > peak) { peak = c; peakAt = x.s; } }
+  const state = (x) => n < x.s ? `<span class="pill p-mute">بعد ${x.s - n} دقيقة</span>` : n < x.e ? `<span class="pill p-ok">جاري، باقي ${x.e - n} دقيقة</span>` : '<span class="pill p-mute">خلص</span>';
+  const clash = (x) => w.filter((y) => y !== x && y.s < x.e && x.s < y.e).map((y) => esc(y.team)).join("، ");
+  return `<div class="card"><h2>${icon("clock")}بريك الفرق النهارده</h2>
+    <p class="note">دلوقتي في البريك: ${at(n)} من ${total} موظف. أعلى زحمة ${peak} موظف في نفس الوقت الساعة ${to12(peakAt)}.</p>
+    <div class="tbl flat"><table><thead><tr><th>الفريق</th><th>الأفراد</th><th>من</th><th>لـ</th><th>الحالة</th><th>بيتقاطع مع</th></tr></thead><tbody>
+    ${w.map((x) => `<tr><td>${esc(x.team)}</td><td class="num">${x.members}</td><td class="tabnum">${to12(x.s)}</td><td class="tabnum">${to12(x.e)}</td><td>${state(x)}</td><td>${clash(x) || '<span class="note">مفيش</span>'}</td></tr>`).join("")}
+    </tbody></table></div></div>`;
+}
 export function live() {
   if (!ST.LIVE) return '<p class="note">جاري التحميل...</p>';
   const now = toMin(nowHM()), lm = ST.LIVE.meetings.map(liveMeet);
@@ -33,6 +50,7 @@ export function live() {
   <div class="kpis"><div class="kpi"><span>سجلوا تواجد</span><b>${rows.filter((r) => r.last).length}</b></div><div class="kpi"><span>في اجتماع دلوقتي</span><b>${rows.filter((r) => r.rank === 0).length}</b></div>
     <div class="kpi"><span>اجتماعات النهارده</span><b>${lm.length}</b></div><div class="kpi ${rows.some((r) => r.rank === 3) ? "bad" : ""}"><span>لم يسجل</span><b>${rows.filter((r) => r.rank === 3).length}</b></div></div>
   <div><button class="btn" id="liveNow">تحديث دلوقتي</button></div></div>
+  ${breakBoard()}
   <div class="tbl"><table><thead><tr><th>الموظف</th><th>الحالة</th><th>آخر تسجيل</th><th>المكان</th><th>البصمة</th><th>اجتماعات النهارده</th></tr></thead><tbody>
   ${rows.map((r) => `<tr><td>${esc(empName(r.e))}</td><td>${r.st}</td><td>${r.last ? to12(toMin(r.last.time)) : ""}</td>
     <td>${r.last ? `${esc(r.last.place)} ${mapLink(r.last.lat, r.last.lng)} ${officeTag(r.last)}` : ""}</td>
