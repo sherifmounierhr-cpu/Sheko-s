@@ -1,15 +1,15 @@
-import * as db from "./db.js?v=202612131700";
-import { DAYS, toMin, dur, monthDays, createEngine, readExport } from "./engine.js?v=202612131700";
-import { SECTIONS, CRITERIA } from "./applyForm.js?v=202612131700";
-import { LANG, LOCALE, setLang, startTranslation, tr, loadEnglish } from "./i18n.js?v=202612131700";
+import * as db from "./db.js?v=202612201031";
+import { DAYS, toMin, dur, monthDays, createEngine, readExport } from "./engine.js?v=202612201031";
+import { SECTIONS, CRITERIA } from "./applyForm.js?v=202612201031";
+import { LANG, LOCALE, setLang, startTranslation, tr, loadEnglish } from "./i18n.js?v=202612201031";
 await loadEnglish(); // English lines first, so nothing is drawn in Arabic and then swapped
-import { readSheets } from "./xlsx.js?v=202612131700";
-import * as P from "./punch.js?v=202612131700";
-import { shrink } from "./photo.js?v=202612131700";
-import { prayerTimes, PRAYER_NAMES } from "./prayer.js?v=202612131700";
-import { dueAlerts, prayersOn, placeOf } from "./alerts.js?v=202612131700";
-import { pushState, enablePush, disablePush, testPush, resyncPush } from "./push.js?v=202612131700";
-import { scopeAs, scopeEval, scopeTodos, scopeLive, scopeCrm, decidesFor, bossesOf } from "./viewas.js?v=202612131700";
+import { readSheets } from "./xlsx.js?v=202612201031";
+import * as P from "./punch.js?v=202612201031";
+import { shrink } from "./photo.js?v=202612201031";
+import { prayerTimes, PRAYER_NAMES } from "./prayer.js?v=202612201031";
+import { dueAlerts, prayersOn, placeOf } from "./alerts.js?v=202612201031";
+import { pushState, enablePush, disablePush, testPush, resyncPush } from "./push.js?v=202612201031";
+import { scopeAs, scopeEval, scopeTodos, scopeLive, scopeCrm, decidesFor, bossesOf } from "./viewas.js?v=202612201031";
 
 const PERM_TYPES = ["إذن تأخير", "إذن انصراف مبكر", "إذن خلال اليوم", "إجازة اعتيادية", "إجازة عارضة", "إجازة مرضية", "إجازة بدون مرتب"];
 const STATUSES = ["معتمد", "قيد المراجعة", "مرفوض"];
@@ -163,7 +163,7 @@ function errMsg(e) { const m0 = String(e?.message || e); for (const [re, txt] of
 // ---------------------------------------------------------------- boot / auth
 // GitHub Pages lets browsers keep the page for up to 10 minutes. If a newer
 // build is out, reload once so nobody has to press Ctrl+Shift+R.
-const BUILD = "202612131700";
+const BUILD = "202612201031";
 // A plain reload can come back from the browser's cache (GitHub Pages lets it keep
 // pages for 10 minutes), still on the old build. Asking for the page under a new
 // address skips that cache, so every file comes from the new build.
@@ -264,7 +264,7 @@ async function refresh(month = S?.meta.month) {
   try {
     const LR = loadR();
     // everything that doesn't depend on the page's own data is asked for in the same round
-    const [s0, tr0, rec0, todo0, dev0, crm0, com0, mycom0, ns0, bm0, nt0] = await Promise.all([
+    const [s0, tr0, rec0, todo0, dev0, crm0, com0, mycom0, ns0, bm0, nt0, unk0] = await Promise.all([
       db.load(month, LR),
       db.loadTraining(LR).catch(() => null),
       (LR.admin || LR.recruiter) && (R.admin || R.recruiter) ? db.loadRecruit().catch(() => null) : null,
@@ -276,7 +276,9 @@ async function refresh(month = S?.meta.month) {
       !VIEW && (R.admin || R.emp_docs) ? db.newStaff().catch(() => null) : null,
       !VIEW && ME.code ? db.myBreak().catch(() => null) : null,
       !VIEW && ME.code ? db.myNotify().catch(() => null) : null,
+      !VIEW && (R.admin || R.emp_docs) ? db.unknownPunches().catch(() => null) : null,
     ]);
+    UNKNOWN = unk0;
     NEWSTAFF = ns0; BRK_ME = bm0; NOTIFY = nt0;
     S = s0; TR = tr0; REC = rec0; TODO = todo0;
     if (ME.code && !VIEW && !RETRIED && !S.employees.some((e) => e.code === ME.code)) {
@@ -560,7 +562,7 @@ function breakSettingsCard() {
 // New people on the fingerprint device (neon/025_new_staff.sql): the list, completing their data, and
 // the registration link sent on WhatsApp. Completing (salary, training, invite) is the admin's; the
 // people with "بيانات الموظفين" see the list and fill the personal data.
-let NEWSTAFF = null, NSOPEN = "", NSWA = null;
+let NEWSTAFF = null, NSOPEN = "", NSWA = null, UNKNOWN = null;
 function newStaffCard() {
   if (NEWSTAFF === null) return "";
   if (!NEWSTAFF.length) return `<div class="card"><h2>${icon("fingerprint")}موظفين جدد على جهاز البصمة</h2><p class="note">مفيش موظف جديد محتاج استكمال دلوقتي.</p></div>`;
@@ -571,6 +573,24 @@ function newStaffCard() {
   return `<div class="card"><h2>${icon("fingerprint")}موظفين جدد على جهاز البصمة <span class="pill p-warn">${NEWSTAFF.length}</span></h2>
     <p class="note">النظام اكتشف أكواد جديدة على الجهاز. ${R.admin ? "دوس (استكمال) وكمّل الاسم والمرتب والموبايل، ولو مفيش خبرة حدد مدة التدريب، وبعدها ابعتله رابط التسجيل على واتساب." : "الأدمن هو اللي بيكمّل المرتب ومدة التدريب. تقدر تسجل الموبايل والبيانات الشخصية من الجدول اللي تحت."} (كود مش موظف؟ دوس تجاهل.)</p>
     <div class="tbl flat"><table><thead><tr><th>الكود</th><th>الاسم</th><th>ظهر على الجهاز</th><th>الناقص</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+}
+// Codes that punch regularly on the device but belong to nobody yet (neon/028_unknown_punches.sql).
+// Completing one reuses the same panel as the new-staff list (data-ns).
+function unknownCard() {
+  if (UNKNOWN === null) return "";
+  const seen = new Set((NEWSTAFF || []).map((x) => x.code));
+  const all = UNKNOWN.filter((x) => !seen.has(x.code)), live = all.filter((x) => !x.ignored), hid = all.length - live.length;
+  const head = `<h2>${icon("fingerprint")}بصمات متكررة لأكواد مش متسجلة${live.length ? ` <span class="pill p-warn">${live.length}</span>` : ""}</h2>`;
+  if (!all.length) return `<div class="card">${head}<p class="note">مفيش كود بيبصم بشكل متكرر من غير ما يكون ليه موظف.</p></div>`;
+  const day = (t) => fmtDate(String(t).slice(0, 10));
+  const row = (x) => `<tr${x.ignored ? ' class="muted"' : ""}><td>${esc(x.code)}</td><td>${x.has_employee ? `<span class="pill p-mute">اسم مؤقت</span>` : `<span class="pill p-warn">مش موظف</span>`}</td>
+    <td>${esc(x.days_30)} يوم من آخر 30</td><td>${esc(x.punches)}</td><td>${day(x.first_ts)}</td><td>${day(x.last_ts)}</td>
+    <td><div class="row nowrap">${x.ignored ? `<button type="button" class="btn sm" data-nsr="${esc(x.code)}">رجّعه</button>`
+      : `${R.admin ? `<button type="button" class="btn sm primary" data-ns="${esc(x.code)}">${icon("pencil")}استكمال</button>` : ""}<button type="button" class="btn sm" data-nsx="${esc(x.code)}">تجاهل</button>`}</div></td></tr>`;
+  return `<div class="card">${head}
+    <p class="note">أكواد بتبصم في يومين أو أكتر ومفيش موظف مسجل بيها. دوس (استكمال) وسجّل صاحب الكود، أو (تجاهل) لو كود تجربة.${hid ? ` فيه ${hid} متجاهل، ظاهرين تحت لو عايز ترجّعهم.` : ""}</p>
+    <div class="tbl flat"><table><thead><tr><th>الكود</th><th>الحالة</th><th>الانتظام</th><th>عدد البصمات</th><th>أول بصمة</th><th>آخر بصمة</th><th></th></tr></thead>
+    <tbody>${all.map(row).join("")}</tbody></table></div></div>`;
 }
 function nsPanel() {
   if (!R.admin || !NSOPEN) return "";
@@ -714,7 +734,7 @@ function profPanel() {
       <div class="row"><button type="submit" class="btn primary">حفظ</button></div><p class="note" id="profAdminMsg" role="status"></p></form></section>`;
 }
 function empdata() {
-  const staff = newStaffCard() + nsPanel();
+  const staff = newStaffCard() + unknownCard() + nsPanel();
   if (PSTAT === null) return staff + empty("lock", "الصفحة دي لسه مش جاهزة", "شغّل neon/024_employee_data.sql في Neon الأول، وبعدين حدّث الصفحة.");
   const ok = (b) => (b ? '<span class="pill p-ok">متسجل</span>' : '<span class="pill p-mute">ناقص</span>');
   const done = PSTAT.filter((x) => x.has_phone && x.has_nid && x.has_birth && x.has_photo && x.has_id && x.has_religion).length;
@@ -3107,6 +3127,7 @@ document.addEventListener("click", async (ev) => {
   if (d.bdayHide !== undefined) { try { localStorage.setItem(bdayKey(), "1"); } catch { /* storage blocked */ } render(); return; }
   if (d.ns) { NSOPEN = d.ns; NSWA = null; render(); $("#nsPanel")?.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
   if (d.nsclose !== undefined) { NSOPEN = ""; NSWA = null; render(); return; }
+  if (d.nsr) { act(async () => { await db.unknownRestore(d.nsr); }, "رجع للقايمة"); return; }
   if (d.nsx) { if (await ask(`تشيل الكود ${d.nsx} من القايمة؟`, "استخدمها لكود مش موظف (كود تجربة مثلاً). مش هتظهر القايمة دي تاني للكود ده.", "شيله")) act(async () => { await db.newStaffDismiss(d.nsx); if (NSOPEN === d.nsx) NSOPEN = ""; }, "اتشال من القايمة"); return; }
   if (d.nswa) { try { await nsWhatsApp(d.nswa); } catch (e) { toast(errMsg(e), true); } render(); return; }
   if (d.nscopy !== undefined) { try { await navigator.clipboard.writeText(NSWA.text); toast("اتنسخت الرسالة"); } catch { toast("مقدرتش أنسخ. افتح واتساب من الزرار", true); } return; }

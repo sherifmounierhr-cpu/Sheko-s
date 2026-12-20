@@ -344,6 +344,10 @@ directly: every read and write goes through functions that check who is asking.
   "النهارده عيد ميلاد ..." among their tasks. The birth date comes from the national ID number or is entered
   by the admin or a person with "بيانات الموظفين".
 
+## Unregistered codes that keep punching (`neon/028_unknown_punches.sql`)
+
+In the Employee data tab, under the new-people list: every device code that punched on two or more days and has no employee (or only a placeholder name). It shows how regular it is (days out of the last 30), the punch count and the first and last punch. The admin taps Complete to register the owner (same form as new people); people with the employee-data permission see the list. Dismiss hides a test code, Restore brings it back.
+
 ## New people on the fingerprint device (`neon/025_new_staff.sql`)
 
 The first time a punch code is seen, the date is kept (`device_codes`). Codes already there when the file
@@ -484,6 +488,7 @@ neon/022_fast_months.sql     faster list of months with punches
 neon/023_positions.sql       sales manager and company owner positions; positions can be marked no-punch
 neon/024_employee_data.sql   mobile number, national ID, photos and birth date per employee; birthdays
 neon/025_new_staff.sql       new codes on the fingerprint device, to complete their data
+neon/028_unknown_punches.sql codes that punch regularly but belong to nobody yet
 neon/026_break_prayer.sql    religion, break windows per team, reminder switches (prayer times and push come next)
 tools/device/          office PC program that reads the fingerprint device (pyzk)
 tools/report/weekly.mjs     builds and sends the Thursday emails

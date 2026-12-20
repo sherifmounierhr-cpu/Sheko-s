@@ -1,7 +1,7 @@
 // Neon Auth + Neon Data API. Every read and write goes through row level
 // security in neon/schema.sql; the UI only hides what the database refuses.
-import { createClient, SupabaseAuthAdapter } from "./vendor/neon.js?v=202612131700";
-import { NEON_AUTH_URL, NEON_DATA_API_URL } from "./config.js?v=202612131700";
+import { createClient, SupabaseAuthAdapter } from "./vendor/neon.js?v=202612201031";
+import { NEON_AUTH_URL, NEON_DATA_API_URL } from "./config.js?v=202612201031";
 
 export const configured = Boolean(NEON_AUTH_URL && NEON_DATA_API_URL);
 
@@ -51,7 +51,7 @@ const raw = configured
 // read) still go through, with the admin's own permissions.
 let readOnly = false;
 export const READ_ONLY_MSG = "وضع العرض فقط: مينفعش تعدّل وانت شايف شاشة حد تاني";
-const READ_RPCS = new Set(["hr_device_status", "hr_org_chart", "hr_punch_months", "hr_last_punch_day", "hr_my_pay", "hr_quiz_list", "hr_eval_week", "hr_eval_open", "hr_roles", "hr_peek_notifications", "hr_my_state", "hr_emp_profile", "hr_app_cv", "hr_lead_contacts", "hr_com_people", "hr_my_commissions", "hr_com_file", "hr_no_punch", "hr_punch_state", "hr_punch_devices", "hr_punch_list", "hr_punch_photo", "hr_profile_get", "hr_profile_image", "hr_profiles_status", "hr_birthdays", "hr_new_staff", "hr_team_breaks", "hr_my_break", "hr_my_notify", "hr_push_public_key", "hr_push_status"]);
+const READ_RPCS = new Set(["hr_device_status", "hr_org_chart", "hr_punch_months", "hr_last_punch_day", "hr_my_pay", "hr_quiz_list", "hr_eval_week", "hr_eval_open", "hr_roles", "hr_peek_notifications", "hr_my_state", "hr_emp_profile", "hr_app_cv", "hr_lead_contacts", "hr_com_people", "hr_my_commissions", "hr_com_file", "hr_no_punch", "hr_punch_state", "hr_punch_devices", "hr_punch_list", "hr_punch_photo", "hr_profile_get", "hr_profile_image", "hr_profiles_status", "hr_birthdays", "hr_new_staff", "hr_unknown_punches", "hr_team_breaks", "hr_my_break", "hr_my_notify", "hr_push_public_key", "hr_push_status"]);
 const refuse = () => { throw Object.assign(new Error(READ_ONLY_MSG), { readOnly: true }); };
 export function setReadOnly(on) { readOnly = !!on; }
 export const isReadOnly = () => readOnly;
@@ -329,6 +329,9 @@ export async function profilesStatus() { return check(await client.rpc("hr_profi
 export async function birthdays(ahead = 1) { return check(await client.rpc("hr_birthdays", { p_ahead: ahead })); }
 // people who just appeared on the fingerprint device and still need their data (neon/025_new_staff.sql)
 export async function newStaff() { return check(await client.rpc("hr_new_staff")) || []; }
+// codes that punch regularly but belong to nobody yet (neon/028_unknown_punches.sql)
+export async function unknownPunches() { return check(await client.rpc("hr_unknown_punches", { p_min_days: 2 })) || []; }
+export async function unknownRestore(code) { check(await client.rpc("hr_unknown_restore", { p_code: code })); }
 export async function newStaffDismiss(code) { check(await client.rpc("hr_new_staff_dismiss", { p_code: code })); }
 // break time and reminders (neon/026_break_prayer.sql)
 export async function teamBreaks() { return check(await client.rpc("hr_team_breaks")) || []; }
