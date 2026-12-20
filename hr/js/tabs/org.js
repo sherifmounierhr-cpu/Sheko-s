@@ -1,7 +1,7 @@
 // Split from the old single app.js. State lives in state.js (ST); shared helpers live in core.js.
-import * as db from "../db.js?v=202612201144";
-import { LANG, LOCALE, setLang, startTranslation, tr, loadEnglish } from "../i18n.js?v=202612201144";
-import { scopeAs, scopeEval, scopeTodos, scopeLive, scopeCrm, decidesFor, bossesOf } from "../viewas.js?v=202612201144";
+import * as db from "../db.js?v=202612201155";
+import { LANG, LOCALE, setLang, startTranslation, tr, loadEnglish } from "../i18n.js?v=202612201155";
+import { scopeAs, scopeEval, scopeTodos, scopeLive, scopeCrm, decidesFor, bossesOf } from "../viewas.js?v=202612201155";
 import { ST } from "../state.js";
 import { CAPS, OPEN, empBy, esc, icon, nameOf, normAr, opts, posOf, render, unitById } from "../core.js";
 import { CATS, catName, empOpts, empty, fold, matchPill } from "./common.js";
