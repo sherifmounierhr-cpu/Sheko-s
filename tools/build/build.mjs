@@ -43,7 +43,9 @@ const r = await build({
 const out = r.metafile.outputs, rel = (k) => k.replace(/^.*?hr\/dist\//, "").replace(/^dist\//, "");
 const entry = (name) => Object.keys(out).find((k) => out[k].entryPoint && k.endsWith(`dist/${name}.js`));
 const staticDeps = (k, seen = new Set()) => { if (seen.has(k)) return seen; seen.add(k); for (const i of out[k].imports) if (i.kind === "import-statement" && out[i.path]) staticDeps(i.path, seen); return seen; };
-const preload = (name) => [...staticDeps(entry(name))].filter((k) => !k.endsWith(`dist/${name}.js`)).map((k) => `<link rel="modulepreload" href="dist/${rel(k)}">`).join("\n");
+// the first page everybody sees (home) is fetched together with the core, not after the data arrives
+const homeEntry = () => Object.keys(out).find((k) => out[k].entryPoint && /js\/tabs\/home\.js$/.test(out[k].entryPoint));
+const preload = (name) => { const all = new Set(staticDeps(entry(name))); if (name === "app" && homeEntry()) for (const k of staticDeps(homeEntry())) all.add(k); return [...all].filter((k) => !k.endsWith(`dist/${name}.js`)).map((k) => `<link rel="modulepreload" href="dist/${rel(k)}">`).join("\n"); };
 for (const [page, name] of [["index.html", "app"], ["apply.html", "apply"]]) {
   let s = read(page);
   s = s.replace(/<script type="module" src="(?:js|dist)\/\w+\.js\?v=\d+"><\/script>/, `<script type="module" src="dist/${name}.js?v=${stamp}"></script>`);

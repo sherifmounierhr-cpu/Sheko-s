@@ -506,11 +506,19 @@ with `entry.js` exporting `createClient` and `SupabaseAuthAdapter` from `@neonda
 - `index.html` preloads the main script chain (`modulepreload`) and the two most used font files so they download in parallel.
 - `sw.js` keeps every file whose address has a version stamp (`?v=...`), plus fonts and images, on the phone and serves them at once on the next visit. Pages always ask the network first. A new release has new addresses, so nothing stale is shown. Login and database calls are never touched.
 
-## Build step (`tools/build`)
+## Code layout and build step
 
-The scripts you edit stay in `hr/js`. The pages load the bundled, minified copy in `hr/dist` (generated: never edit it by hand). It is one request for the app instead of a dozen module files, and the English dictionary and shared code are separate files loaded only when needed.
+```
+hr/js/app.js        entry: just loads core.js
+hr/js/core.js       always loaded: login, data loading, navigation, the click/change/submit handlers, shared helpers
+hr/js/state.js      ST: every value the pages share and change (the old top-level variables)
+hr/js/tabs/<tab>.js one file per page (home, com, org, settings ...): its screen code, fetched the first time the page is opened
+hr/js/tabs/common.js and shared-*.js  helpers used by several pages
+```
 
-After ANY change in `hr/js`, `hr/css`, `hr/index.html` or `hr/apply.html`, release with:
+`core.js` has the map `VIEWS` (tab key to file and function). To add a page: write `tabs/<name>.js` exporting the function, add it to `VIEWS`, to `TABS`, and to `tools/build` is not needed. Shared values: read and write them as `ST.name` (import `{ ST }` from `state.js`).
+
+The pages load the bundled, minified copy in `hr/dist` (generated, never edit it by hand). After ANY change in `hr/js`, `hr/css`, `hr/index.html` or `hr/apply.html`, release with:
 
 ```
 cd tools/build
@@ -518,4 +526,6 @@ npm install        # first time only
 npm run release    # new version stamp everywhere, rebuild hr/dist, update the preload hints
 ```
 
-Then commit `hr/` as usual (dist included, GitHub Pages serves the branch as it is). Measured on a simulated slow phone (4G, CPU 4x slower): first screen 3.3 s before, 2.9 s after; 36 requests became 25.
+Then commit `hr/` as usual (dist included, GitHub Pages serves the branch as it is).
+
+Measured on a simulated slow phone (4G, CPU 4x slower), time to the first screen: 3.3 s as plain files, 2.9 s bundled, 2.6 s with the pages split (36 requests became 29, 461 KB became 383 KB). The always-loaded code dropped from 381 KB to 158 KB (118 KB to 55 KB compressed); each page's own code comes in when it is first opened.
