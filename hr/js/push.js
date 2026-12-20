@@ -1,7 +1,7 @@
 // Phone alerts when the portal is closed (step 3): turning them on, off, and testing them on this phone.
 // The phone gets a push address from its browser, which the portal saves (neon/027_push.sql); a Neon Function then
 // sends the break and prayer alerts to it (functions/push). Nothing here sends anything on its own.
-import * as db from "./db.js?v=202612201155";
+import * as db from "./db.js?v=202612201213";
 
 const toKey = (b64) => { const s = atob(b64.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(b64.length / 4) * 4, "=")); return Uint8Array.from(s, (c) => c.charCodeAt(0)); };
 const enc = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -61,7 +61,9 @@ export async function disablePush() {
 // shows a notification on this phone right now, to prove it works (the server isn't involved)
 export async function testPush() {
   const reg = await registration();
-  await reg.showNotification("تنبيه تجريبي", { body: "كده التنبيهات شغالة على جهازك.", tag: "test", dir: "rtl", lang: "ar", icon: "img/apple-touch-icon.png" });
+  await reg.showNotification("تنبيه تجريبي", { body: "كده التنبيهات شغالة على جهازك.", tag: "test", dir: "rtl", lang: "ar", icon: "img/apple-touch-icon.png", vibrate: [200, 100, 200] });
+  // true when the phone really holds the notification; false means the system is hiding it
+  return (await reg.getNotifications({ tag: "test" })).length > 0;
 }
 
 // when the phone is already on, tell the server again quietly: it keeps the address attached to whoever is signed in

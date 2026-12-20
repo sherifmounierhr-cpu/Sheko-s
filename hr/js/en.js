@@ -302,6 +302,8 @@ export const EN = {
   "التنبيهات مقفولة من إعدادات المتصفح للموقع ده. افتح إعدادات الموقع، اسمح بالإشعارات، وارجع جرّب تاني.": "Alerts are blocked in the browser settings for this site. Open the site settings, allow notifications, and try again.",
   "على الأيفون لازم تضيف البوابة لشاشة الرئيسية الأول: دوس زرار المشاركة، اختار (إضافة إلى الشاشة الرئيسية)، افتح البوابة من الأيقونة الجديدة، وبعدين فعّل التنبيهات من هنا.": "On iPhone, first add the portal to your Home Screen: tap the Share button, choose Add to Home Screen, open the portal from the new icon, then turn on alerts here.",
   "الموبايل مش بيعرض طلب الإذن للتطبيق. افتح إعدادات الموبايل، التطبيقات، اختار بوابة إيفرست، الإشعارات، وفعّلها. بعدها اقفل التطبيق وافتحه وجرّب تاني.": "The phone is not showing the permission prompt for the app. Open phone Settings, Apps, pick the Everest portal, Notifications, and turn them on. Then close the app, reopen it and try again.",
+  "بعتنا تنبيه تجريبي. اسحب شريط الإشعارات من فوق لو ما ظهرش قدامك.": "A test alert was sent. Pull down the notification bar if you do not see it.",
+  "الموبايل مخفّي التنبيه. فعّل إشعارات Chrome والتطبيق من إعدادات الموبايل وشيل وضع عدم الإزعاج.": "The phone is hiding the alert. Turn on Chrome and app notifications in phone settings and switch off Do Not Disturb.",
   "التنبيهات وقفت عند خطوة ({}). اقفل البوابة وافتحها تاني وجرّب، ولو اتكررت ابعت الخطوة دي للدعم.": "Alerts stopped at the step ({}). Close the portal, reopen it and try again. If it repeats, send this step to support.",
   "التنبيهات اتفعلت على الموبايل ده": "Alerts are on for this phone",
   "التنبيهات اتوقفت على الموبايل ده": "Alerts are off for this phone",
