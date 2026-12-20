@@ -2,7 +2,7 @@
 // that fall inside their work hours. One set of rules, used by the portal (an alert bar while it is open) and by the
 // Neon Function that sends the same alerts to phones when the portal is closed (neon/027_push.sql, functions/push).
 // Times are minutes from midnight in Cairo; `day` is the Cairo date as YYYY-MM-DD.
-import { prayerTimes, PRAYER_NAMES } from "./prayer.js?v=202612201124";
+import { prayerTimes, PRAYER_NAMES } from "./prayer.js?v=202612201144";
 
 export const GRACE = 2;   // an alert still counts if the minute it was due is up to two minutes old
 

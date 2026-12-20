@@ -677,3 +677,11 @@ form.add .com-ded .row { gap: 6px 18px; }
 .punch-shot { width: 96px; height: auto; border-radius: 8px; display: block; }
 
 tr.muted td { opacity: .55; }
+
+/* touch targets: the few controls that were under 44px on a phone */
+@media (pointer: coarse) {
+  .toast .btn { min-height: 44px; width: 44px; }
+  .pw .btn { width: 44px; inset-block: 0; }
+  .gate .seg label { min-height: 44px; }
+  .btn.sm { min-height: 44px; }
+}
