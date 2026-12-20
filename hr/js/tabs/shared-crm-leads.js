@@ -1,6 +1,6 @@
 // Split from the old single app.js. State lives in state.js (ST); shared helpers live in core.js.
-import * as db from "../db.js?v=202612201257";
-import { LANG, LOCALE, setLang, startTranslation, tr, loadEnglish } from "../i18n.js?v=202612201257";
+import * as db from "../db.js?v=202612201307";
+import { LANG, LOCALE, setLang, startTranslation, tr, loadEnglish } from "../i18n.js?v=202612201307";
 import { ST } from "../state.js";
 import { SOURCES_CRM, cairoParts, empName, esc, hm, icon, nameOf, opts, posOf, staff, today } from "../core.js";
 import { empty, fmtDate, fold, manages } from "./common.js";

@@ -685,3 +685,12 @@ tr.muted td { opacity: .55; }
   .gate .seg label { min-height: 44px; }
   .btn.sm { min-height: 44px; }
 }
+
+/* Arabic phones show the date/time placeholder words ("يوم/شهر/سنة") letter by letter, mirrored.
+   Each part of the native field is made its own right-to-left island so the letters join and read properly. */
+input[type=date], input[type=time], input[type=month] { text-align: start; }
+input::-webkit-datetime-edit-day-field, input::-webkit-datetime-edit-month-field, input::-webkit-datetime-edit-year-field,
+input::-webkit-datetime-edit-hour-field, input::-webkit-datetime-edit-minute-field, input::-webkit-datetime-edit-ampm-field {
+  unicode-bidi: isolate; direction: rtl; letter-spacing: 0; font-family: inherit;
+}
+input::-webkit-datetime-edit-text { unicode-bidi: isolate; direction: ltr; letter-spacing: 0; padding: 0 1px; }
