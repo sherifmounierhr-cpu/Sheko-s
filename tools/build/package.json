@@ -1,0 +1,11 @@
+{
+  "name": "everest-portal-build",
+  "private": true,
+  "type": "module",
+  "description": "Bundles and minifies the portal scripts into hr/dist. Run: npm install, then npm run release",
+  "scripts": {
+    "build": "node build.mjs",
+    "release": "node build.mjs --stamp"
+  },
+  "devDependencies": { "esbuild": "0.25.5" }
+}

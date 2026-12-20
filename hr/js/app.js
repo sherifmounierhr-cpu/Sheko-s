@@ -1,15 +1,15 @@
-import * as db from "./db.js?v=202612201058";
-import { DAYS, toMin, dur, monthDays, createEngine, readExport } from "./engine.js?v=202612201058";
-import { SECTIONS, CRITERIA } from "./applyForm.js?v=202612201058";
-import { LANG, LOCALE, setLang, startTranslation, tr, loadEnglish } from "./i18n.js?v=202612201058";
+import * as db from "./db.js?v=202612201103";
+import { DAYS, toMin, dur, monthDays, createEngine, readExport } from "./engine.js?v=202612201103";
+import { SECTIONS, CRITERIA } from "./applyForm.js?v=202612201103";
+import { LANG, LOCALE, setLang, startTranslation, tr, loadEnglish } from "./i18n.js?v=202612201103";
 await loadEnglish(); // English lines first, so nothing is drawn in Arabic and then swapped
-import { readSheets } from "./xlsx.js?v=202612201058";
-import * as P from "./punch.js?v=202612201058";
-import { shrink } from "./photo.js?v=202612201058";
-import { prayerTimes, PRAYER_NAMES } from "./prayer.js?v=202612201058";
-import { dueAlerts, prayersOn, placeOf } from "./alerts.js?v=202612201058";
-import { pushState, enablePush, disablePush, testPush, resyncPush } from "./push.js?v=202612201058";
-import { scopeAs, scopeEval, scopeTodos, scopeLive, scopeCrm, decidesFor, bossesOf } from "./viewas.js?v=202612201058";
+import { readSheets } from "./xlsx.js?v=202612201103";
+import * as P from "./punch.js?v=202612201103";
+import { shrink } from "./photo.js?v=202612201103";
+import { prayerTimes, PRAYER_NAMES } from "./prayer.js?v=202612201103";
+import { dueAlerts, prayersOn, placeOf } from "./alerts.js?v=202612201103";
+import { pushState, enablePush, disablePush, testPush, resyncPush } from "./push.js?v=202612201103";
+import { scopeAs, scopeEval, scopeTodos, scopeLive, scopeCrm, decidesFor, bossesOf } from "./viewas.js?v=202612201103";
 
 const PERM_TYPES = ["إذن تأخير", "إذن انصراف مبكر", "إذن خلال اليوم", "إجازة اعتيادية", "إجازة عارضة", "إجازة مرضية", "إجازة بدون مرتب"];
 const STATUSES = ["معتمد", "قيد المراجعة", "مرفوض"];
@@ -163,7 +163,7 @@ function errMsg(e) { const m0 = String(e?.message || e); for (const [re, txt] of
 // ---------------------------------------------------------------- boot / auth
 // GitHub Pages lets browsers keep the page for up to 10 minutes. If a newer
 // build is out, reload once so nobody has to press Ctrl+Shift+R.
-const BUILD = "202612201058";
+const BUILD = "202612201103";
 // A plain reload can come back from the browser's cache (GitHub Pages lets it keep
 // pages for 10 minutes), still on the old build. Asking for the page under a new
 // address skips that cache, so every file comes from the new build.

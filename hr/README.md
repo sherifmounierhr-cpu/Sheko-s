@@ -505,3 +505,17 @@ with `entry.js` exporting `createClient` and `SupabaseAuthAdapter` from `@neonda
 - Fonts are served from `hr/fonts` (IBM Plex Sans Arabic and Readex Pro, SIL Open Font License) instead of Google Fonts, so the page no longer waits on two outside hosts, and the content security policy no longer allows them. `css/fonts.css` declares them.
 - `index.html` preloads the main script chain (`modulepreload`) and the two most used font files so they download in parallel.
 - `sw.js` keeps every file whose address has a version stamp (`?v=...`), plus fonts and images, on the phone and serves them at once on the next visit. Pages always ask the network first. A new release has new addresses, so nothing stale is shown. Login and database calls are never touched.
+
+## Build step (`tools/build`)
+
+The scripts you edit stay in `hr/js`. The pages load the bundled, minified copy in `hr/dist` (generated: never edit it by hand). It is one request for the app instead of a dozen module files, and the English dictionary and shared code are separate files loaded only when needed.
+
+After ANY change in `hr/js`, `hr/css`, `hr/index.html` or `hr/apply.html`, release with:
+
+```
+cd tools/build
+npm install        # first time only
+npm run release    # new version stamp everywhere, rebuild hr/dist, update the preload hints
+```
+
+Then commit `hr/` as usual (dist included, GitHub Pages serves the branch as it is). Measured on a simulated slow phone (4G, CPU 4x slower): first screen 3.3 s before, 2.9 s after; 36 requests became 25.

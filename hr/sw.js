@@ -13,7 +13,7 @@ self.addEventListener("activate", (e) => e.waitUntil((async () => {
   await self.clients.claim();
 })()));
 
-const fixed = (u) => u.searchParams.has("v") || /\/(fonts|img)\//.test(u.pathname) || u.pathname.endsWith("/icons.svg");
+const fixed = (u) => u.searchParams.has("v") || /\/(fonts|img|dist\/chunks)\//.test(u.pathname) || u.pathname.endsWith("/icons.svg");
 async function trim(cache) {
   const keys = await cache.keys();
   for (const k of keys.slice(0, Math.max(0, keys.length - MAX))) await cache.delete(k);
