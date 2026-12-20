@@ -410,6 +410,19 @@ team's break at a different time so the break room is not crowded. This step is 
   deployed. Settings > "البريك والصلاة" shows the admin when the sender last ran, how many phones are signed up and
   how many alerts went out today.
 
+### The job form gate (`functions/applygate`, `neon/030`, `neon/031`)
+
+- The public job form asks Cloudflare Turnstile (free) for a token, then sends the answers and the CV to the
+  `applygate` Neon Function. The function checks the token with Cloudflare, then calls `hr_apply` and `hr_apply_cv`
+  as the restricted role `hr_apply_gate` (`neon/030`), which can run those two functions and read nothing.
+- `neon/031` takes the two functions away from the public (anonymous) role, so nothing but the gate can file an
+  application. Run it last, only after the gate is deployed and `APPLY_GATE_URL` is set in `hr/js/config.js`.
+- The Turnstile site key is public (`hr/js/config.js`). The secret key lives only in the function's environment as
+  `TURNSTILE_SECRET`; it is never in the repository.
+- Deploy: `cd functions/applygate && npm install && npm run build`, then deploy `dist/index.mjs` with slug
+  `applygate` and `--env TURNSTILE_SECRET=...`. The function answers only requests from the portal's own site.
+- While `APPLY_GATE_URL` is empty the form still talks to the database directly (the old way).
+
 ## "شوف شاشته" (admin preview)
 
 In الإعدادات, each user has a "شوف شاشته" button. The portal then shows

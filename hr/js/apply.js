@@ -1,9 +1,9 @@
 // Public job application: no account. Talks to the database as the Data API's
 // anonymous role, which can only read open positions and call hr_apply().
-import { createClient, SupabaseAuthAdapter } from "./vendor/neon.js?v=202612201311";
-import { NEON_AUTH_URL, NEON_DATA_API_URL } from "./config.js?v=202612201311";
-import "./datefix.js?v=202612201311";
-import { SECTIONS } from "./applyForm.js?v=202612201311";
+import { createClient, SupabaseAuthAdapter } from "./vendor/neon.js?v=202612201334";
+import { NEON_AUTH_URL, NEON_DATA_API_URL, APPLY_GATE_URL, TURNSTILE_SITE_KEY } from "./config.js?v=202612201334";
+import "./datefix.js?v=202612201334";
+import { SECTIONS } from "./applyForm.js?v=202612201334";
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -64,10 +64,12 @@ function render(focus = true) {
   $("#formBody").innerHTML = `<h2 id="secTitle" tabindex="-1">${step + 1}. ${esc(s.title)}</h2>
     ${s.id === "exp" ? '<p class="note">آخر 3 أماكن اشتغلت فيها. لو أول شغل ليك، سيبهم فاضيين.</p>' : ""}
     <div class="add">${s.fields.map(field).join("")}</div>
+    ${last && APPLY_GATE_URL ? '<div id="tsBox" class="ts" aria-label="التحقق إنك مش روبوت"></div>' : ""}
     <p class="err" id="formErr" role="alert"></p>
     <div class="row nav-row">${step ? '<button class="btn" type="button" id="back">السابق</button>' : ""}<span class="spacer"></span>
       <button class="btn primary" type="submit" id="next">${last ? "ابعت الطلب" : "التالي"}</button></div>`;
   if (focus) $("#secTitle").focus();
+  if (last && APPLY_GATE_URL) mountCaptcha();
 }
 
 function collect() {
@@ -105,21 +107,58 @@ function showErr(name, msg) {
   target?.focus?.();
 }
 
+// Cloudflare Turnstile (only when the gate is on). The token works once, so it is renewed after every failed send.
+let tsToken = "", tsId = null, tsLoading = null;
+function loadTurnstile() {
+  return tsLoading ||= new Promise((ok, no) => {
+    if (window.turnstile) return ok();
+    const sc = document.createElement("script");
+    sc.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"; sc.async = true;
+    sc.onload = () => ok(); sc.onerror = () => { tsLoading = null; no(new Error("captcha script")); };
+    document.head.append(sc);
+  });
+}
+async function mountCaptcha() {
+  tsToken = ""; tsId = null;
+  try {
+    await loadTurnstile();
+    const box = $("#tsBox"); if (!box) return;
+    tsId = window.turnstile.render(box, { sitekey: TURNSTILE_SITE_KEY, language: "ar", theme: "auto",
+      callback: (t) => { tsToken = t; }, "expired-callback": () => { tsToken = ""; }, "error-callback": () => { tsToken = ""; } });
+  } catch { $("#formErr").textContent = "مقدرناش نحمّل التحقق. اتأكد من النت وحدّث الصفحة."; }
+}
+function resetCaptcha() { tsToken = ""; try { if (tsId != null) window.turnstile.reset(tsId); } catch { /* widget gone */ } }
+
+function fileB64(f) { return new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1] || ""); r.onerror = no; r.readAsDataURL(f); }); }
+
 async function submit() {
   const btn = $("#next"); btn.disabled = true; btn.textContent = "بنبعت...";
   const answers = Object.fromEntries(Object.entries(data).filter(([k, v]) => k !== "cv" && v !== "" && v != null));
   try {
-    const { data: ref, error } = await client.rpc("hr_apply", { p_answers: answers });
-    if (error) throw error;
-    let cvMsg = "";
-    if (cvFile) {
-      btn.textContent = "بنرفع الـ CV...";
-      try {
-        const b64 = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1] || ""); r.onerror = no; r.readAsDataURL(cvFile); });
-        const up = await client.rpc("hr_apply_cv", { p_ref: ref, p_mobile: data.mobile, p_name: cvFile.name, p_mime: cvType(cvFile), p_b64: b64 });
-        if (up.error) throw up.error;
-        cvMsg = "والـ CV اتبعت معاه.";
-      } catch { cvMsg = "الطلب اتبعت، بس الـ CV ماترفعش. ابعته لنا على واتساب ومعاه رقم الطلب."; }
+    let ref, cvMsg = "";
+    const cvFail = "الطلب اتبعت، بس الـ CV ماترفعش. ابعته لنا على واتساب ومعاه رقم الطلب.";
+    if (APPLY_GATE_URL) {
+      if (!tsToken) { $("#formErr").textContent = "استنى علامة التحقق تخلص وبعدين ابعت."; btn.disabled = false; btn.textContent = "ابعت الطلب"; return; }
+      if (cvFile) btn.textContent = "بنبعت الطلب والـ CV...";
+      const body = { answers, token: tsToken };
+      if (cvFile) body.cv = { name: cvFile.name, mime: cvType(cvFile), b64: await fileB64(cvFile) };
+      const res = await fetch(APPLY_GATE_URL, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+      const out = await res.json().catch(() => ({}));
+      if (!res.ok || !out.ref) throw new Error(out.error || "failed");
+      ref = out.ref;
+      if (cvFile) cvMsg = out.cv ? "والـ CV اتبعت معاه." : cvFail;
+    } else {
+      const r = await client.rpc("hr_apply", { p_answers: answers });
+      if (r.error) throw r.error;
+      ref = r.data;
+      if (cvFile) {
+        btn.textContent = "بنرفع الـ CV...";
+        try {
+          const up = await client.rpc("hr_apply_cv", { p_ref: ref, p_mobile: data.mobile, p_name: cvFile.name, p_mime: cvType(cvFile), p_b64: await fileB64(cvFile) });
+          if (up.error) throw up.error;
+          cvMsg = "والـ CV اتبعت معاه.";
+        } catch { cvMsg = cvFail; }
+      }
     }
     $("#cvDone").textContent = cvMsg;
     try { localStorage.removeItem(KEY); } catch { /* nothing saved */ }
@@ -131,10 +170,13 @@ async function submit() {
       : /busy/.test(m) ? "فيه ضغط على الفورم دلوقتي. جرب كمان شوية."
       : /missing (\w+)/.test(m) ? "فيه بيانات مطلوبة ناقصة. ارجع للخطوات اللي قبل كده وكمّلها."
       : /bad (mobile|email|dob)/.test(m) ? "فيه بيانات مش مظبوطة (الموبايل أو الإيميل أو تاريخ الميلاد)."
+      : /captcha/.test(m) ? "التحقق ما نجحش. جرّب تاني."
+      : /unavailable/.test(m) ? "خدمة الإرسال مش متاحة دلوقتي. جرّب كمان شوية."
       : /bad position/.test(m) ? "الوظيفة دي مبقتش متاحة. اختار وظيفة تانية."
       : "مقدرناش نبعت الطلب. اتأكد من النت وجرب تاني.";
     $("#formErr").textContent = msg;
     btn.disabled = false; btn.textContent = "ابعت الطلب";
+    if (APPLY_GATE_URL) resetCaptcha();
   }
 }
 
@@ -171,7 +213,7 @@ $("#applyForm").addEventListener("submit", (ev) => {
 // address skips that cache, so every file comes from the new build.
 function newBuild(v) { const u = new URL(location.href); u.searchParams.set("v", v); location.replace(u.href); }
 if (new URLSearchParams(location.search).has("v")) { const u = new URL(location.href); u.searchParams.delete("v"); history.replaceState(null, "", u.pathname + u.search + u.hash); }
-const BUILD = "202612201311";
+const BUILD = "202612201334";
 async function boot() {
   try {
     const { v } = await (await fetch("version.json", { cache: "no-store" })).json();
