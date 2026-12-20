@@ -499,3 +499,9 @@ hr/js/applyForm.js   the application's sections and fields
 To rebuild the vendor bundle:
 `npx esbuild entry.js --bundle --format=esm --platform=browser --minify --outfile=hr/js/vendor/neon.js`
 with `entry.js` exporting `createClient` and `SupabaseAuthAdapter` from `@neondatabase/neon-js`.
+
+## Speed (fonts, preloading, kept files)
+
+- Fonts are served from `hr/fonts` (IBM Plex Sans Arabic and Readex Pro, SIL Open Font License) instead of Google Fonts, so the page no longer waits on two outside hosts, and the content security policy no longer allows them. `css/fonts.css` declares them.
+- `index.html` preloads the main script chain (`modulepreload`) and the two most used font files so they download in parallel.
+- `sw.js` keeps every file whose address has a version stamp (`?v=...`), plus fonts and images, on the phone and serves them at once on the next visit. Pages always ask the network first. A new release has new addresses, so nothing stale is shown. Login and database calls are never touched.
