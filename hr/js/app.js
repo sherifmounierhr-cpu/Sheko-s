@@ -1,15 +1,15 @@
-import * as db from "./db.js?v=202612201051";
-import { DAYS, toMin, dur, monthDays, createEngine, readExport } from "./engine.js?v=202612201051";
-import { SECTIONS, CRITERIA } from "./applyForm.js?v=202612201051";
-import { LANG, LOCALE, setLang, startTranslation, tr, loadEnglish } from "./i18n.js?v=202612201051";
+import * as db from "./db.js?v=202612201058";
+import { DAYS, toMin, dur, monthDays, createEngine, readExport } from "./engine.js?v=202612201058";
+import { SECTIONS, CRITERIA } from "./applyForm.js?v=202612201058";
+import { LANG, LOCALE, setLang, startTranslation, tr, loadEnglish } from "./i18n.js?v=202612201058";
 await loadEnglish(); // English lines first, so nothing is drawn in Arabic and then swapped
-import { readSheets } from "./xlsx.js?v=202612201051";
-import * as P from "./punch.js?v=202612201051";
-import { shrink } from "./photo.js?v=202612201051";
-import { prayerTimes, PRAYER_NAMES } from "./prayer.js?v=202612201051";
-import { dueAlerts, prayersOn, placeOf } from "./alerts.js?v=202612201051";
-import { pushState, enablePush, disablePush, testPush, resyncPush } from "./push.js?v=202612201051";
-import { scopeAs, scopeEval, scopeTodos, scopeLive, scopeCrm, decidesFor, bossesOf } from "./viewas.js?v=202612201051";
+import { readSheets } from "./xlsx.js?v=202612201058";
+import * as P from "./punch.js?v=202612201058";
+import { shrink } from "./photo.js?v=202612201058";
+import { prayerTimes, PRAYER_NAMES } from "./prayer.js?v=202612201058";
+import { dueAlerts, prayersOn, placeOf } from "./alerts.js?v=202612201058";
+import { pushState, enablePush, disablePush, testPush, resyncPush } from "./push.js?v=202612201058";
+import { scopeAs, scopeEval, scopeTodos, scopeLive, scopeCrm, decidesFor, bossesOf } from "./viewas.js?v=202612201058";
 
 const PERM_TYPES = ["إذن تأخير", "إذن انصراف مبكر", "إذن خلال اليوم", "إجازة اعتيادية", "إجازة عارضة", "إجازة مرضية", "إجازة بدون مرتب"];
 const STATUSES = ["معتمد", "قيد المراجعة", "مرفوض"];
@@ -163,7 +163,7 @@ function errMsg(e) { const m0 = String(e?.message || e); for (const [re, txt] of
 // ---------------------------------------------------------------- boot / auth
 // GitHub Pages lets browsers keep the page for up to 10 minutes. If a newer
 // build is out, reload once so nobody has to press Ctrl+Shift+R.
-const BUILD = "202612201051";
+const BUILD = "202612201058";
 // A plain reload can come back from the browser's cache (GitHub Pages lets it keep
 // pages for 10 minutes), still on the old build. Asking for the page under a new
 // address skips that cache, so every file comes from the new build.
@@ -2299,7 +2299,7 @@ function parseSteps(t) {
 
 // ---------------------------------------------------------------- csv
 function saveCsv(name, rows) {
-  const csv = "﻿" + rows.map((r) => r.map((c) => { c = String(c ?? ""); return /[",\n]/.test(c) ? `"${c.replace(/"/g, '""')}"` : c; }).join(",")).join("\n");
+  const csv = "﻿" + rows.map((r) => r.map((c) => { c = String(c ?? ""); if (/^[=+\-@\t\r]/.test(c) && !/^[+-]?\d+([.,]\d+)?$/.test(c)) c = "'" + c; /* Excel would run a text cell starting with = + - @ as a formula */ return /[",\n]/.test(c) ? `"${c.replace(/"/g, '""')}"` : c; }).join(",")).join("\n");
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" })); a.download = name; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
