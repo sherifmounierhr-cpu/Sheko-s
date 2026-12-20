@@ -516,7 +516,7 @@ hr/js/tabs/<tab>.js one file per page (home, com, org, settings ...): its screen
 hr/js/tabs/common.js and shared-*.js  helpers used by several pages
 ```
 
-`core.js` has the map `VIEWS` (tab key to file and function). To add a page: write `tabs/<name>.js` exporting the function, add it to `VIEWS`, to `TABS`, and to `tools/build` is not needed. Shared values: read and write them as `ST.name` (import `{ ST }` from `state.js`).
+`core.js` has the map `VIEWS` (tab key to file and function). To add a page: write `tabs/<name>.js` exporting the function, add it to `VIEWS` and to `TABS`, then release (no build settings to change). Shared values: read and write them as `ST.name` (import `{ ST }` from `state.js`).
 
 The pages load the bundled, minified copy in `hr/dist` (generated, never edit it by hand). After ANY change in `hr/js`, `hr/css`, `hr/index.html` or `hr/apply.html`, release with:
 
