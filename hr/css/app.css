@@ -1,3 +1,4 @@
+@charset "utf-8";
 /* Everest Eco System. Calm petrol-blue product UI: a sidebar on desktop, a bottom bar
    on phones, tables that scroll inside their own frames. Logical properties
    only, so the RTL layout mirrors correctly. */
@@ -686,11 +687,9 @@ tr.muted td { opacity: .55; }
   .btn.sm { min-height: 44px; }
 }
 
-/* Arabic phones show the date/time placeholder words ("يوم/شهر/سنة") letter by letter, mirrored.
-   Each part of the native field is made its own right-to-left island so the letters join and read properly. */
-input[type=date], input[type=time], input[type=month] { text-align: start; }
-input::-webkit-datetime-edit-day-field, input::-webkit-datetime-edit-month-field, input::-webkit-datetime-edit-year-field,
-input::-webkit-datetime-edit-hour-field, input::-webkit-datetime-edit-minute-field, input::-webkit-datetime-edit-ampm-field {
-  unicode-bidi: isolate; direction: rtl; letter-spacing: 0; font-family: inherit;
-}
-input::-webkit-datetime-edit-text { unicode-bidi: isolate; direction: ltr; letter-spacing: 0; padding: 0 1px; }
+/* an empty date field shows our own hint (js/datefix.js) because some Arabic phones mirror the native one */
+input[type=date].blank { position: relative; }
+input[type=date].blank:not(:focus)::-webkit-datetime-edit { color: transparent; }
+input[type=date].blank:not(:focus)::before { content: "يوم / شهر / سنة"; position: absolute; left: 34px; right: 34px; text-align: center; top: 50%; transform: translateY(-50%);
+  color: var(--muted); direction: rtl; pointer-events: none; font: inherit; font-size: .95em; white-space: nowrap; }
+html[lang="en"] input[type=date].blank:not(:focus)::before { content: "dd / mm / yyyy"; direction: ltr; }
