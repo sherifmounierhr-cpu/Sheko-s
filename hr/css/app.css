@@ -739,3 +739,4 @@ h2 { font-family: var(--body); font-weight: 700; font-size: 17px; }
 .page-title h2 { font-family: var(--display); font-weight: 500; font-size: 22px; }
 .gate h1, .qtitle { font-family: var(--display); }
 .page-title h2 { font-family: var(--body); font-weight: 700; font-size: 23px; }
+.apply-hero h1 { font-family: var(--body); font-weight: 700; font-size: 26px; }
