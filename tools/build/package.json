@@ -7,5 +7,10 @@
     "build": "node build.mjs",
     "release": "node build.mjs --stamp"
   },
-  "devDependencies": { "esbuild": "0.25.5" }
+  "devDependencies": {
+    "esbuild": "0.25.5"
+  },
+  "dependencies": {
+    "gsap": "^3.13.0"
+  }
 }

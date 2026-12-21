@@ -1,8 +1,8 @@
 // Split from the old single app.js. State lives in state.js (ST); shared helpers live in core.js.
-import * as db from "../db.js?v=202612201334";
-import { DAYS, toMin, dur, monthDays, createEngine, readExport } from "../engine.js?v=202612201334";
-import { LANG, LOCALE, setLang, startTranslation, tr, loadEnglish } from "../i18n.js?v=202612201334";
-import { prayerTimes, PRAYER_NAMES } from "../prayer.js?v=202612201334";
+import * as db from "../db.js?v=202612211142";
+import { DAYS, toMin, dur, monthDays, createEngine, readExport } from "../engine.js?v=202612211142";
+import { LANG, LOCALE, setLang, startTranslation, tr, loadEnglish } from "../i18n.js?v=202612211142";
+import { prayerTimes, PRAYER_NAMES } from "../prayer.js?v=202612211142";
 import { ST } from "../state.js";
 import { N0, TABS, bdayKey, breakActive, brkStateText, canDecide, canDecideMeet, empBy, empName, entryOf, esc, fmtMin, icon, n2, nowMin, prayStateText, prayerActive, prayersToday, quizOf, stepText, thisFriday, to12, today } from "../core.js";
 import { actValue, checkKind, empty, evalScope, fmtDate, fmtTs, fold, has, kindPill, membersOf, money, myEvalCard, myPlan, planStats, respOf, thread } from "./common.js";

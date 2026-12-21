@@ -36,7 +36,7 @@ rmSync(join(HR, "dist"), { recursive: true, force: true });
 const r = await build({
   entryPoints: { app: join(HR, "js/app.js"), apply: join(HR, "js/apply.js") },
   outdir: join(HR, "dist"), bundle: true, splitting: true, format: "esm", minify: true, target: "es2022",
-  entryNames: "[name]", chunkNames: "chunks/[name]-[hash]", legalComments: "none", charset: "utf8", metafile: true, plugins: [stripQuery], logLevel: "warning",
+  entryNames: "[name]", chunkNames: "chunks/[name]-[hash]", nodePaths: [join(dirname(fileURLToPath(import.meta.url)), "node_modules")], legalComments: "none", charset: "utf8", metafile: true, plugins: [stripQuery], logLevel: "warning",
 });
 
 // 3) preload hints: the chunks the start page needs right away (not the lazily loaded ones such as English)
