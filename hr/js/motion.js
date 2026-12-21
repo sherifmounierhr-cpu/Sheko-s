@@ -1,5 +1,5 @@
-// Sign-in motion (GSAP). The ridge lines draw themselves, the sun rises, the words and the form settle in.
-// Everything is visible without scripting; the start states are set here, only when motion is allowed.
+// Sign-in motion (GSAP). The logo builds itself, the card settles in, the contour lines drift slowly.
+// Everything is visible without scripting; start states are set here and only when motion is allowed.
 import { gsap } from "gsap";
 
 let played = false;
@@ -8,21 +8,14 @@ export function loginIntro() {
   const root = document.querySelector("#view-login");
   if (!root) return;
   played = true;
-  const mm = gsap.matchMedia();
-  mm.add("(prefers-reduced-motion: no-preference)", () => {
+  gsap.matchMedia().add("(prefers-reduced-motion: no-preference)", () => {
     const q = (s) => root.querySelectorAll(s);
-    const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
-    tl.fromTo(q(".ridge path"), { strokeDasharray: 1, strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 1.6, stagger: 0.18, ease: "power2.inOut", clearProps: "strokeDasharray,strokeDashoffset" }, 0)
-      .from(q(".ridge .sun"), { y: 46, autoAlpha: 0, duration: 1.3, ease: "power2.out" }, 0.35)
-      .from(q(".art .logo"), { y: -10, autoAlpha: 0, duration: 0.7 }, 0.2)
-      .from(q(".art .say > *"), { y: 22, autoAlpha: 0, duration: 0.8, stagger: 0.12 }, 0.5)
-      .from(q(".card .brand, .card form > *"), { y: 14, autoAlpha: 0, duration: 0.6, stagger: 0.07, clearProps: "all" }, 0.35);
-    // a slight drift of the ridges with the pointer, on desktop only
-    if (matchMedia("(pointer: fine)").matches) {
-      const layers = [[".r3", 6], [".r2", 12], [".r1", 20]].map(([s, d]) => ({ el: root.querySelector(s), d, to: gsap.quickTo(root.querySelector(s), "x", { duration: 0.9, ease: "power3" }) }));
-      const move = (e) => { const k = e.clientX / innerWidth - 0.5; for (const l of layers) l.to(k * l.d); };
-      addEventListener("pointermove", move, { passive: true });
-      return () => removeEventListener("pointermove", move);
+    gsap.timeline({ defaults: { ease: "power3.out" } })
+      .from(q(".logo-mark .tri"), { scaleY: 0, transformOrigin: "50% 100%", duration: 0.6, stagger: 0.1 }, 0)
+      .from(q(".logo-mark .slash"), { x: 40, y: -60, autoAlpha: 0, duration: 0.7, stagger: 0.12 }, 0.25)
+      .from(q(".qtitle, .qtag, form > *"), { y: 14, autoAlpha: 0, duration: 0.5, stagger: 0.05, clearProps: "all" }, 0.5);
+    for (const [s, dx, dy, d] of [[".tg1", 18, -12, 8], [".tg2", -14, 14, 9]]) {
+      gsap.to(root.querySelector(s), { x: dx, y: dy, duration: d, ease: "sine.inOut", yoyo: true, repeat: -1 });
     }
   });
 }

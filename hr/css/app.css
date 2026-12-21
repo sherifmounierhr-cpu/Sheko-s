@@ -4,23 +4,25 @@
    only, so the RTL layout mirrors correctly. */
 
 :root {
-  --bg: #f4f7f7; --surface: #ffffff; --sunken: #e9f0ef; --line: #d2dfdd; --line-strong: #b5c8c5;
-  --ink: #0f2624; --muted: #4b625f;
+  --bg: #f4f8f7; --surface: #ffffff; --sunken: #e4efed; --line: #d3e1de; --line-strong: #b5c8c5;
+  --ink: #2b333e; --muted: #56626d;
   --accent: #0f7e76; --accent-strong: #0b5f58; --accent-ink: #ffffff; --accent-soft: #dcf0ed;
   --gold: #8a5d0c; --gold-soft: #f8edd6; --brand-green: #54ac47; --ok: #2a6f23; --ok-soft: #e3f3df; --warn: #8a5a00; --warn-soft: #fbefd2;
   --bad: #ab2f25; --bad-soft: #f9dfdb; --info: #4b3fa0; --info-soft: #e7e4f8;
   --input: #ffffff; --focus: #0f7e76; --shadow: 0 1px 2px rgb(16 38 44 / .06), 0 4px 16px rgb(16 38 44 / .06);
-  --display: "Readex Pro", "IBM Plex Sans Arabic", Tahoma, sans-serif;
-  --body: "IBM Plex Sans Arabic", Tahoma, "Segoe UI", sans-serif;
+  --display: "Reem Kufi", "Readex Pro", Tahoma, sans-serif;
+  --body: "Tajawal", "IBM Plex Sans Arabic", Tahoma, "Segoe UI", sans-serif;
+  --num: "Instrument Sans", "Tajawal", sans-serif;
+  --glass: rgb(255 255 255 / .8); --topo: rgb(15 126 118 / .15); --acc2: #54ac47;
   --hero-a: #0f7e76; --hero-b: #0a4f49; --hero-ink: #ffffff;
-  --r-card: 12px; --r-ctl: 8px;
+  --r-card: 16px; --r-ctl: 11px;
   --side: 248px; --bar: 64px; --ctl-h: 38px;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-  --bg: #0c1716; --surface: #122221; --sunken: #182d2b; --line: #284340; --line-strong: #375a56;
-  --ink: #e2efed; --muted: #9bb6b2;
-  --accent: #4fc1b6; --accent-strong: #7fd6cc; --accent-ink: #06231f; --accent-soft: #123c38;
+  --bg: #0b1a19; --surface: #10221f; --sunken: #16302d; --line: #243f3b; --line-strong: #375a56;
+  --ink: #e8f2f0; --muted: #8fa6a2; --glass: rgb(17 40 38 / .72); --topo: rgb(47 179 167 / .14); --acc2: #6cc35e;
+  --accent: #2fb3a7; --accent-strong: #7fd6cc; --accent-ink: #04211e; --accent-soft: #123c38;
   --gold: #e7c27a; --gold-soft: #3a2d12; --brand-green: #54ac47; --ok: #7cd36d; --ok-soft: #173a1f; --warn: #e9b75c; --warn-soft: #3a2c10;
   --bad: #f39087; --bad-soft: #43201c; --info: #b7aef5; --info-soft: #29264f;
   --input: #0f1c20; --focus: #7fd6cc; --shadow: 0 1px 2px rgb(0 0 0 / .3), 0 6px 20px rgb(0 0 0 / .25);
@@ -28,9 +30,9 @@
   color-scheme: dark;
 } }
 :root[data-theme="dark"] {
-  --bg: #0c1716; --surface: #122221; --sunken: #182d2b; --line: #284340; --line-strong: #375a56;
-  --ink: #e2efed; --muted: #9bb6b2;
-  --accent: #4fc1b6; --accent-strong: #7fd6cc; --accent-ink: #06231f; --accent-soft: #123c38;
+  --bg: #0b1a19; --surface: #10221f; --sunken: #16302d; --line: #243f3b; --line-strong: #375a56;
+  --ink: #e8f2f0; --muted: #8fa6a2; --glass: rgb(17 40 38 / .72); --topo: rgb(47 179 167 / .14); --acc2: #6cc35e;
+  --accent: #2fb3a7; --accent-strong: #7fd6cc; --accent-ink: #04211e; --accent-soft: #123c38;
   --gold: #e7c27a; --gold-soft: #3a2d12; --brand-green: #54ac47; --ok: #7cd36d; --ok-soft: #173a1f; --warn: #e9b75c; --warn-soft: #3a2c10;
   --bad: #f39087; --bad-soft: #43201c; --info: #b7aef5; --info-soft: #29264f;
   --input: #0f1c20; --focus: #7fd6cc; --shadow: 0 1px 2px rgb(0 0 0 / .3), 0 6px 20px rgb(0 0 0 / .25);
@@ -694,23 +696,17 @@ input[type=date].blank:not(:focus)::before { content: "يوم / شهر / سنة"
   color: var(--muted); direction: rtl; pointer-events: none; font: inherit; font-size: .95em; white-space: nowrap; }
 html[lang="en"] input[type=date].blank:not(:focus)::before { content: "dd / mm / yyyy"; direction: ltr; }
 
-/* ---- sign-in, redesign: a ridge line drawn over deep petrol, a flat form beside it ---- */
-:root { --display-ar: "El Messiri", "Readex Pro", Tahoma, sans-serif; --hero-glow: #e9c77f; --hero-line: #6fd1c5; }
-.gate .art { position: relative; overflow: hidden; isolation: isolate; background: linear-gradient(175deg, var(--hero-a) 0%, var(--hero-b) 70%); justify-content: space-between; padding: clamp(32px, 5vw, 64px); }
-.gate .art .logo { margin-block-end: 0; width: min(220px, 60%); position: relative; }
-.gate .art .say { position: relative; display: flex; flex-direction: column; gap: 14px; max-width: 26rem; }
-.gate .art h2 { font-family: var(--display-ar); font-weight: 700; font-size: clamp(2.1rem, 3.4vw, 3.2rem); line-height: 1.35; max-width: none; margin: 0; text-wrap: balance; }
-.gate .art p { font-size: 15px; letter-spacing: 0; opacity: .8; }
-.gate .ridge { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; fill: none; stroke-linejoin: round; stroke-linecap: round; }
-.gate .ridge path { stroke: var(--hero-line); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
-.gate .ridge .r3 { opacity: .22; } .gate .ridge .r2 { opacity: .4; } .gate .ridge .r1 { opacity: .9; stroke-width: 2; }
-.gate .ridge .sun { fill: var(--hero-glow); opacity: .92; }
-.gate .pane { background: var(--bg); padding: 32px clamp(16px, 5vw, 56px); }
-.gate .card { background: transparent; border: 0; box-shadow: none; padding: 0; width: min(400px, 100%); gap: 24px; }
-.gate .card .brand .hr { font-family: var(--display-ar); font-size: 26px; font-weight: 700; border-inline-start: 0; padding-inline-start: 0; }
-.gate .card .brand .logo { display: none !important; }
-@media (max-width: 899px) { #view-login .art, #view-pending .art { display: flex; min-height: 190px; padding: 22px 20px; } #view-login .art .say, #view-pending .art .say { display: none; } #view-login .pane { align-items: start; padding-top: 28px; } }
-.gate input:not([type=radio]) { min-height: 46px; }
-.gate .btn.primary { min-height: 48px; font-weight: 600; transition: background-color .15s ease, transform .15s ease; }
-.gate .btn.primary:active { transform: translateY(1px); }
-@media (max-width: 899px) { .gate .art .logo { width: 112px; } }
+/* ---- sign-in, Qimma: contour lines behind a glass card, the logo builds itself ---- */
+.gate-q { position: relative; display: grid; grid-template-columns: 1fr !important; place-items: center; padding: 24px 16px; overflow: hidden; isolation: isolate; background: var(--bg); }
+.gate-q .topo { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; fill: none; stroke: var(--topo); stroke-width: 1.4; }
+.gate-q .topo path { vector-effect: non-scaling-stroke; }
+.qcard { width: min(420px, 100%); background: var(--glass); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border: 1px solid var(--line); border-radius: var(--r-card); box-shadow: var(--shadow); padding: 32px 28px 28px; display: flex; flex-direction: column; gap: 16px; }
+.logo-mark { width: 104px; height: auto; align-self: center; overflow: visible; }
+.logo-mark .slash { fill: var(--accent); } .logo-mark .tri { fill: var(--acc2); }
+.qtitle { font-family: var(--display); font-weight: 700; font-size: 28px; line-height: 1.2; text-align: center; margin: 4px 0 0; }
+.qtag { text-align: center; color: var(--muted); margin: -8px 0 8px; font-size: 14.5px; }
+.gate-q input:not([type=radio]) { min-height: 46px; font-size: 16px; }
+.gate-q .btn.primary { min-height: 46px; font-weight: 700; position: relative; overflow: hidden; }
+.gate-q .btn.primary::after { content: ""; position: absolute; inset-block: 0; width: 40%; inset-inline-start: -60%; background: linear-gradient(100deg, transparent, rgb(255 255 255 / .28), transparent); transform: skewX(-18deg); transition: inset-inline-start .6s ease; }
+.gate-q .btn.primary:hover::after { inset-inline-start: 130%; }
+@media (max-width: 480px) { .qcard { padding: 26px 18px 22px; } }
