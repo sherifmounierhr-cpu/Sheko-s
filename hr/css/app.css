@@ -773,3 +773,12 @@ button.pchip:hover { transform: translateY(-3px); box-shadow: 0 14px 24px -10px 
   box-shadow: inset 0 -3px 5px rgb(0 0 0 / .25), 0 3px 6px rgb(15 126 118 / .35); }
 .unit { box-shadow: 0 12px 28px -18px rgb(15 126 118 / .5), inset 0 2px 0 rgb(255 255 255 / .7); }
 @media (prefers-reduced-motion: reduce) { .pchip, .qbar { transition: none; } }
+:root[data-theme="dark"] .org-top, :root[data-theme="dark"] .org-adm { background: linear-gradient(135deg, #0f6b64, #08322f); }
+:root[data-theme="dark"] .org-top .pchip { background: linear-gradient(180deg, rgb(40 80 76 / .95), rgb(20 48 45 / .9)); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .org-top, :root:not([data-theme="light"]) .org-adm { background: linear-gradient(135deg, #0f6b64, #08322f); }
+  :root:not([data-theme="light"]) .org-top .pchip { background: linear-gradient(180deg, rgb(40 80 76 / .95), rgb(20 48 45 / .9)); }
+  :root:not([data-theme="light"]) .pchip { background: linear-gradient(180deg, rgb(40 80 76 / .95), rgb(20 48 45 / .9)); border-color: rgb(255 255 255 / .12); box-shadow: 0 10px 20px -10px #000, inset 0 2px 0 rgb(255 255 255 / .12); }
+  :root:not([data-theme="light"]) .track { box-shadow: inset 0 2px 4px rgb(0 0 0 / .5), 0 1px 0 rgb(255 255 255 / .06); }
+}
+details.fold > summary, .brand .hr, .evalbox .big-n, .brand h1 { font-family: var(--body); font-weight: 700; }
