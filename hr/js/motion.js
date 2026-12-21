@@ -39,5 +39,7 @@ export function pageIn(tab) {
   const fresh = tab !== lastTab; lastTab = tab;
   if (!fresh || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const els = [...document.querySelectorAll("#main .panel .kpi, #main .panel .card")].slice(0, 14);
+  const fills = [...document.querySelectorAll("#main .panel .track i, #main .panel .cbar .fill")].slice(0, 40);
+  if (fills.length) gsap.from(fills, { scaleX: 0, duration: 0.9, delay: 0.25, stagger: 0.03, ease: "power3.out", clearProps: "transform" });
   if (els.length) gsap.from(els, { y: 24, autoAlpha: 0, filter: "blur(6px)", stagger: 0.06, duration: 0.6, ease: "power3.out", clearProps: "filter,transform,opacity,visibility" });
 }
