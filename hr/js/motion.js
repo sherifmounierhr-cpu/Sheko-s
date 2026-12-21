@@ -19,3 +19,25 @@ export function loginIntro() {
     }
   });
 }
+
+// The sidebar pill slides to the page you opened (it is rebuilt with the menu, so it starts where the last one stood).
+let lastY = null;
+export function slidePill() {
+  const side = document.querySelector("#side"), pill = side?.querySelector(".nav-pill"), cur = side?.querySelector('.nav-item[aria-current="page"]');
+  if (!pill) return;
+  if (!cur) { pill.style.display = "none"; return; }
+  const y = cur.offsetTop, h = cur.offsetHeight;
+  pill.style.height = h + "px";
+  const still = lastY === null || matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (still || lastY === y) gsap.set(pill, { y }); else gsap.fromTo(pill, { y: lastY }, { y, duration: 0.45, ease: "power3.out" });
+  lastY = y;
+}
+
+// Cards and figures settle in when you open a page (not on every refresh of the same page).
+let lastTab = null;
+export function pageIn(tab) {
+  const fresh = tab !== lastTab; lastTab = tab;
+  if (!fresh || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const els = [...document.querySelectorAll("#main .panel .kpi, #main .panel .card")].slice(0, 14);
+  if (els.length) gsap.from(els, { y: 24, autoAlpha: 0, filter: "blur(6px)", stagger: 0.06, duration: 0.6, ease: "power3.out", clearProps: "filter,transform,opacity,visibility" });
+}
