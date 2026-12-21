@@ -729,3 +729,13 @@ html[lang="en"] input[type=date].blank:not(:focus)::before { content: "dd / mm /
 h2 { font-size: 18px; letter-spacing: 0; }
 h2 .note, h2 small, h2 span:not(.ic) { font-family: var(--body); font-weight: 500; }
 .mini b, .evalbox .big-n, .pipe b, .com-sum b, .com-person .bal, .com-hero b, .com-net .total b { font-family: var(--num); font-variant-numeric: tabular-nums; }
+h2 { font-weight: 500; }
+.page-title h2 { font-weight: 600; }
+.hero .kpi { background: rgb(255 255 255 / .12); border-color: rgb(255 255 255 / .25); box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; color: inherit; }
+.hero .kpi span { color: inherit; opacity: .85; }
+.hero .kpi.bad b, .hero .kpi.ok b { color: inherit; }
+/* Reem Kufi smears in short Arabic phrases at small sizes: it leads the page titles, the sign-in and the figures; card titles use Tajawal bold. */
+h2 { font-family: var(--body); font-weight: 700; font-size: 17px; }
+.page-title h2 { font-family: var(--display); font-weight: 500; font-size: 22px; }
+.gate h1, .qtitle { font-family: var(--display); }
+.page-title h2 { font-family: var(--body); font-weight: 700; font-size: 23px; }
