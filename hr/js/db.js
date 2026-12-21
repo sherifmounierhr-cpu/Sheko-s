@@ -1,7 +1,9 @@
 // Neon Auth + Neon Data API. Every read and write goes through row level
 // security in neon/schema.sql; the UI only hides what the database refuses.
-import { createClient, SupabaseAuthAdapter } from "./vendor/neon.js?v=202612211311";
-import { NEON_AUTH_URL, NEON_DATA_API_URL } from "./config.js?v=202612211311";
+import { createClient, SupabaseAuthAdapter } from "./vendor/neon.js?v=202612211424";
+import { NEON_AUTH_URL, NEON_DATA_API_URL } from "./config.js?v=202612211424";
+import { isEn } from "./i18n.js?v=202612211424";
+import { toEnglish } from "./names.js";
 
 export const configured = Boolean(NEON_AUTH_URL && NEON_DATA_API_URL);
 
@@ -259,7 +261,7 @@ export async function load(ym, R = {}, only = "") {
     employees: employees.map((e) => {
       const p = payBy[e.code] || {};
       return {
-        code: e.code, name: e.name || "", fullName: e.full_name || "", device: e.device_name || "",
+        code: e.code, nameAr: e.name || "", nameEnRaw: e.name_en || "", name: isEn ? (e.name_en || toEnglish(e.name)) : (e.name || ""), nameEn: e.name_en || "", fullName: e.full_name || "", device: e.device_name || "",
         teamId: e.team_id ?? "", job: e.job || "", dept: e.dept || "",
         in: hhmm(e.shift_in), out: hhmm(e.shift_out), off: e.off_day ?? "", exempt: !!e.exempt, active: e.active !== false, mobilePunch: !!e.mobile_punch, workType: e.work_type || "staff", freelance: e.work_type === "freelance", leftOn: e.left_on || "",
         hireDate: e.hire_date || "", experience: e.experience || "", position: e.position || "",
@@ -298,7 +300,7 @@ export async function load(ym, R = {}, only = "") {
 
 // ---------------------------------------------------------------- writes
 
-const EMP_COLS = { name: "name", fullName: "full_name", device: "device_name", teamId: "team_id", job: "job", dept: "dept",
+const EMP_COLS = { name: "name", nameEn: "name_en", fullName: "full_name", device: "device_name", teamId: "team_id", job: "job", dept: "dept",
   in: "shift_in", out: "shift_out", off: "off_day", exempt: "exempt", active: "active", hireDate: "hire_date", experience: "experience", workType: "work_type", mobilePunch: "mobile_punch" };
 const PAY_COLS = { salary: "salary", account: "account", pay: "pay_method" };
 
@@ -373,8 +375,16 @@ export async function updateEmployee(code, field, value) {
   }
 }
 
+// several columns of one employee in one write (the Excel upload); keys are the same as updateEmployee's
+export async function updateEmployeeRow(code, fields) {
+  const row = {};
+  for (const [k, v] of Object.entries(fields)) if (EMP_COLS[k]) row[EMP_COLS[k]] = nullIfEmpty(v);
+  if (Object.keys(row).length) check(await client.from("employees").update(row).eq("code", code));
+}
+
 export async function addEmployee(code, name, teamId, extra = {}) {
   const row = { code, name, team_id: nullIfEmpty(teamId) };
+  if (nullIfEmpty(extra.nameEn) != null) row.name_en = extra.nameEn;
   // only send the 003 columns when filled, so adding still works before that file runs
   for (const [k, col] of [["hireDate", "hire_date"], ["experience", "experience"], ["job", "job"]]) if (nullIfEmpty(extra[k]) != null) row[col] = extra[k];
   check(await client.from("employees").insert(row));
@@ -589,7 +599,7 @@ export async function loadRecruit() {
   return {
     apps: apps.map((a) => {
       const r = rev[a.id] || {};
-      return { id: a.id, ref: a.ref, at: a.created_at, position: a.position, name: a.full_name, mobile: a.mobile, email: a.email || "", source: a.source || "",
+      return { id: a.id, ref: a.ref, at: a.created_at, position: a.position, name: isEn ? ((a.answers || {}).full_name_en || toEnglish(a.full_name)) : a.full_name, nameAr: a.full_name, nameEn: (a.answers || {}).full_name_en || "", mobile: a.mobile, email: a.email || "", source: a.source || "",
         answers: a.answers || {}, auto: a.auto_score, status: a.status, statusAt: a.status_at, hired: a.hired_code || "",
         scores: r.scores || {}, interview: r.interview_total ?? null, intDate: r.interview_date || "", interviewer: r.interviewer || "", notes: r.hr_notes || "",
         decision: r.decision || "", decisionNote: r.decision_note || "", decidedAt: r.decided_at,

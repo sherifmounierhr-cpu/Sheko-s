@@ -1,14 +1,16 @@
-import * as db from "./db.js?v=202612211311";
-import { DAYS, toMin, dur, monthDays, createEngine, readExport } from "./engine.js?v=202612211311";
-import { SECTIONS, CRITERIA } from "./applyForm.js?v=202612211311";
-import { LANG, LOCALE, setLang, startTranslation, tr, loadEnglish } from "./i18n.js?v=202612211311";
-import { readSheets } from "./xlsx.js?v=202612211311";
-import * as P from "./punch.js?v=202612211311";
-import { shrink } from "./photo.js?v=202612211311";
-import { prayerTimes, PRAYER_NAMES } from "./prayer.js?v=202612211311";
-import { dueAlerts, prayersOn, placeOf } from "./alerts.js?v=202612211311";
-import { pushState, enablePush, disablePush, testPush, resyncPush } from "./push.js?v=202612211311";
-import { scopeAs, scopeEval, scopeTodos, scopeLive, scopeCrm, decidesFor, bossesOf } from "./viewas.js?v=202612211311";
+import * as db from "./db.js?v=202612211424";
+import { DAYS, toMin, dur, monthDays, createEngine, readExport } from "./engine.js?v=202612211424";
+import { SECTIONS, CRITERIA } from "./applyForm.js?v=202612211424";
+import { LANG, LOCALE, setLang, startTranslation, tr, loadEnglish } from "./i18n.js?v=202612211424";
+import { readSheets } from "./xlsx.js?v=202612211424";
+import { exportEmployees, readEmployeeSheet } from "./empsheet.js";
+import { toEnglish } from "./names.js";
+import * as P from "./punch.js?v=202612211424";
+import { shrink } from "./photo.js?v=202612211424";
+import { prayerTimes, PRAYER_NAMES } from "./prayer.js?v=202612211424";
+import { dueAlerts, prayersOn, placeOf } from "./alerts.js?v=202612211424";
+import { pushState, enablePush, disablePush, testPush, resyncPush } from "./push.js?v=202612211424";
+import { scopeAs, scopeEval, scopeTodos, scopeLive, scopeCrm, decidesFor, bossesOf } from "./viewas.js?v=202612211424";
 import { ST } from "./state.js";
 import { loginIntro, slidePill, pageIn } from "./motion.js";
 
@@ -124,7 +126,7 @@ function errMsg(e) { const m0 = String(e?.message || e); for (const [re, txt] of
 // ---------------------------------------------------------------- boot / auth
 // GitHub Pages lets browsers keep the page for up to 10 minutes. If a newer
 // build is out, reload once so nobody has to press Ctrl+Shift+R.
-const BUILD = "202612211311";
+const BUILD = "202612211424";
 // A plain reload can come back from the browser's cache (GitHub Pages lets it keep
 // pages for 10 minutes), still on the old build. Asking for the page under a new
 // address skips that cache, so every file comes from the new build.
@@ -355,34 +357,34 @@ export function render() {
 // VIEWS maps a tab key to its file and function; TABV keeps the functions already loaded.
 const TABV = {}, MODP = {};
 const VIEWS = {
-  empdata: { load: () => import("./tabs/empdata.js?v=202612211311"), fn: "empdata" },
-  com: { load: () => import("./tabs/com.js?v=202612211311"), fn: "com" },
-  mycom: { load: () => import("./tabs/mycom.js?v=202612211311"), fn: "mycom" },
-  leads: { load: () => import("./tabs/shared-crm-leads.js?v=202612211311"), fn: "leads" },
-  crm: { load: () => import("./tabs/crm.js?v=202612211311"), fn: "crm" },
-  org: { load: () => import("./tabs/org.js?v=202612211311"), fn: "org" },
-  tasks: { load: () => import("./tabs/tasks.js?v=202612211311"), fn: "tasks" },
-  reports: { load: () => import("./tabs/reports.js?v=202612211311"), fn: "reports" },
-  home: { load: () => import("./tabs/home.js?v=202612211311"), fn: "home" },
-  inbox: { load: () => import("./tabs/inbox.js?v=202612211311"), fn: "inbox" },
-  field: { load: () => import("./tabs/field.js?v=202612211311"), fn: "field" },
-  live: { load: () => import("./tabs/live.js?v=202612211311"), fn: "live" },
-  actions: { load: () => import("./tabs/actions.js?v=202612211311"), fn: "actions" },
-  dash: { load: () => import("./tabs/dash.js?v=202612211311"), fn: "dash" },
-  mine: { load: () => import("./tabs/mine.js?v=202612211311"), fn: "mine" },
-  train: { load: () => import("./tabs/train.js?v=202612211311"), fn: "train" },
-  requests: { load: () => import("./tabs/requests.js?v=202612211311"), fn: "requests" },
-  daily: { load: () => import("./tabs/daily.js?v=202612211311"), fn: "daily" },
-  meet: { load: () => import("./tabs/meet.js?v=202612211311"), fn: "meet" },
-  weekly: { load: () => import("./tabs/weekly.js?v=202612211311"), fn: "weekly" },
-  recruit: { load: () => import("./tabs/recruit.js?v=202612211311"), fn: "recruit" },
-  upload: { load: () => import("./tabs/upload.js?v=202612211311"), fn: "upload" },
-  sum: { load: () => import("./tabs/sum.js?v=202612211311"), fn: "sum" },
-  trainees: { load: () => import("./tabs/trainees.js?v=202612211311"), fn: "trainees" },
-  pay: { load: () => import("./tabs/pay.js?v=202612211311"), fn: "pay" },
-  emp: { load: () => import("./tabs/emp.js?v=202612211311"), fn: "emp" },
-  content: { load: () => import("./tabs/content.js?v=202612211311"), fn: "content" },
-  set: { load: () => import("./tabs/settings.js?v=202612211311"), fn: "settings" },
+  empdata: { load: () => import("./tabs/empdata.js?v=202612211424"), fn: "empdata" },
+  com: { load: () => import("./tabs/com.js?v=202612211424"), fn: "com" },
+  mycom: { load: () => import("./tabs/mycom.js?v=202612211424"), fn: "mycom" },
+  leads: { load: () => import("./tabs/shared-crm-leads.js?v=202612211424"), fn: "leads" },
+  crm: { load: () => import("./tabs/crm.js?v=202612211424"), fn: "crm" },
+  org: { load: () => import("./tabs/org.js?v=202612211424"), fn: "org" },
+  tasks: { load: () => import("./tabs/tasks.js?v=202612211424"), fn: "tasks" },
+  reports: { load: () => import("./tabs/reports.js?v=202612211424"), fn: "reports" },
+  home: { load: () => import("./tabs/home.js?v=202612211424"), fn: "home" },
+  inbox: { load: () => import("./tabs/inbox.js?v=202612211424"), fn: "inbox" },
+  field: { load: () => import("./tabs/field.js?v=202612211424"), fn: "field" },
+  live: { load: () => import("./tabs/live.js?v=202612211424"), fn: "live" },
+  actions: { load: () => import("./tabs/actions.js?v=202612211424"), fn: "actions" },
+  dash: { load: () => import("./tabs/dash.js?v=202612211424"), fn: "dash" },
+  mine: { load: () => import("./tabs/mine.js?v=202612211424"), fn: "mine" },
+  train: { load: () => import("./tabs/train.js?v=202612211424"), fn: "train" },
+  requests: { load: () => import("./tabs/requests.js?v=202612211424"), fn: "requests" },
+  daily: { load: () => import("./tabs/daily.js?v=202612211424"), fn: "daily" },
+  meet: { load: () => import("./tabs/meet.js?v=202612211424"), fn: "meet" },
+  weekly: { load: () => import("./tabs/weekly.js?v=202612211424"), fn: "weekly" },
+  recruit: { load: () => import("./tabs/recruit.js?v=202612211424"), fn: "recruit" },
+  upload: { load: () => import("./tabs/upload.js?v=202612211424"), fn: "upload" },
+  sum: { load: () => import("./tabs/sum.js?v=202612211424"), fn: "sum" },
+  trainees: { load: () => import("./tabs/trainees.js?v=202612211424"), fn: "trainees" },
+  pay: { load: () => import("./tabs/pay.js?v=202612211424"), fn: "pay" },
+  emp: { load: () => import("./tabs/emp.js?v=202612211424"), fn: "emp" },
+  content: { load: () => import("./tabs/content.js?v=202612211424"), fn: "content" },
+  set: { load: () => import("./tabs/settings.js?v=202612211424"), fn: "settings" },
 };
 const viewMod = (t) => (MODP[t] ||= VIEWS[t].load());
 function loadTab(t) {
@@ -478,7 +480,7 @@ function nsSubmit(f, v) {
   if (!v.name.trim()) { toast("اكتب الاسم", true); return; }
   if (fresh && !db.trainingReady) { toast("شغّل neon/003_training.sql الأول عشان التدريب يشتغل", true); return; }
   act(async () => {
-    if (!ex) await db.addEmployee(code, v.name.trim(), v.teamId, { hireDate: v.hireDate, experience: v.experience, job: v.job?.trim() });
+    if (!ex) await db.addEmployee(code, v.name.trim(), v.teamId, { nameEn: (v.nameEn || "").trim(), hireDate: v.hireDate, experience: v.experience, job: v.job?.trim() });
     else for (const [field, val] of [["name", v.name.trim()], ["teamId", v.teamId], ["job", v.job?.trim()], ["hireDate", v.hireDate], ["experience", v.experience]]) if (val) await db.updateEmployee(code, field, val);
     if (v.salary !== "") await db.updateEmployee(code, "salary", v.salary);
     await db.updateEmployee(code, "pay", v.pay);
@@ -574,7 +576,7 @@ export const CAPS = [
   ["org_view", "يشوف الهيكل", "يشوف الهيكل الوظيفي كامل (الأسماء والمناصب ومين بيتبع مين) من غير تعديل"],
   ["emp_docs", "بيانات الموظفين", "يشوف ويسجّل الرقم القومي وصور البطاقات والصور الشخصية لكل الموظفين"],
 ];
-async function orgLoad() { try { ST.ORG = await db.loadOrg(); } catch (e) { ST.ORG = null; toast(errMsg(e), true); } }
+async function orgLoad() { try { ST.ORG = await db.loadOrg(); if (LANG === "en" && ST.ORG) { const by = new Map((ST.S?.employees || []).map((e) => [e.code, e.name])); ST.ORG.people.forEach((p) => { p.name = by.get(p.code) || toEnglish(p.name); }); } } catch (e) { ST.ORG = null; toast(errMsg(e), true); } }
 export const posOf = (k) => ST.ORG?.positions.find((p) => p.key === k);
 export const normAr = (v) => String(v || "").toLowerCase().replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/[^\p{L}\p{N} ]/gu, " ").replace(/\s+/g, " ").trim();
 export const unitById = (id) => ST.ORG?.units.find((u) => String(u.id) === String(id));
@@ -1068,7 +1070,7 @@ document.addEventListener("click", async (ev) => {
   if (t.id === "appPrint") { window.print(); return; }
   if (d.apphire) {
     const a = ST.REC.apps.find((x) => x.id === d.apphire);
-    ST.HIRE = { id: a.id, name: a.name, position: a.position.replace(/^أخرى: /, ""), auto: a.auto, interview: a.interview, decision: a.decision || "-" };
+    ST.HIRE = { id: a.id, name: a.nameAr ?? a.name, nameEn: a.nameEn || "", position: a.position.replace(/^أخرى: /, ""), auto: a.auto, interview: a.interview, decision: a.decision || "-" };
     ST.APP = null; await go("emp"); $("#empCard")?.scrollIntoView({ block: "start" }); $("#empForm [name=code]")?.focus();
     return;
   }
@@ -1127,6 +1129,23 @@ document.addEventListener("click", async (ev) => {
   if (t.id === "exportSum") { saveCsv(`ملخص-الحضور-${ym}.csv`, [["الكود", "الاسم", "أيام العمل", "حضور", "غياب", "إجازات", "مرات التأخير", "دقائق التأخير", "انصراف مبكر", "بصمة ناقصة", "ساعات الأذونات", "اجتماعات", "الالتزام %", "أيام الخصم"], ...staff().map((e) => { const s = ST.E.summary(e, ym); return [e.code, empName(e), s.req, s.pres, s.abs, s.lv, s.latec, s.latem, s.earlyc, s.miss, n2(s.permH), s.meetC, s.commit == null ? "" : Math.round(s.commit * 100), n2(s.ddays)]; })]); return; }
   if (t.id === "exportDaily") { const e = empBy(ST.dailyEmp), s = ST.E.summary(e, ym); saveCsv(`حضور-${e.code}-${ym}.csv`, [["التاريخ", "اليوم", "أول بصمة", "آخر بصمة", "تأخير", "انصراف مبكر", "الحالة", "الخصم"], ...s.rows.map((r) => [r.d, DAYS[r.w], fmtMin(r.pin), fmtMin(r.pout), r.nlate ?? "", r.nearly ?? "", r.status, r.fin])]); return; }
   if (t.id === "exportPay") { saveCsv(`مرتبات-${ym}.csv`, [["الكود", "الاسم", "الاسم بالكامل", "الوظيفة", "الراتب", "عمولات", "مردودات", "منح النظام", "الاستحقاقات", "أيام الخصم", "خصم التأخير", "إدارية", "خصم أيام", "لائحة", "سلف", "جزاءات النظام", "الاستقطاعات", "الصافي", "طريقة الصرف", "رقم الحساب", "ملاحظة"], ...payRows(ym).map((r) => [r.e.code, empName(r.e), r.e.fullName, r.e.job, r.sal, N0(r.p.commission), N0(r.p.ret), Math.round(r.bonus), Math.round(r.earn), n2(r.days), Math.round(r.late), N0(r.p.adminDed), N0(r.p.daysDed), N0(r.p.regDed), N0(r.p.advance), Math.round(r.pen), Math.round(r.ded), r.rnd, r.method === "bank" ? "بنك" : "نقدي", r.e.account, r.p.note || ""])]); return; }
+  if (t.id === "empExport") { const a = document.createElement("a"); a.href = URL.createObjectURL(exportEmployees(ST.S)); a.download = `الموظفين-${today()}.xlsx`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); return; }
+  if (t.id === "empFillEn") {
+    const todo = ST.S.employees.filter((e) => !e.nameEnRaw && e.nameAr?.trim());
+    if (!todo.length) { toast("كل الأسماء ليها إنجليزي"); return; }
+    act(async () => { for (const e of todo) await db.updateEmployeeRow(e.code, { nameEn: toEnglish(e.nameAr) }); }, `اتملّى ${todo.length} اسم. راجعهم وعدّل اللي مش عاجبك`);
+    return;
+  }
+  if (d.empimp) {
+    if (d.empimp === "cancel") { ST.EMP_IMP = null; render(); return; }
+    const x = ST.EMP_IMP; if (!x?.changes?.length || x.errors.length) return;
+    act(async () => {
+      let done = 0;
+      for (const c of x.changes) { await db.updateEmployeeRow(c.code, c.fields); done++; }
+      ST.EMP_IMP = null;
+    }, `اتطبقت التعديلات على ${x.changes.length} موظف`);
+    return;
+  }
   if (t.id === "exportBank") { const b = payRows(ym).filter((r) => r.method === "bank" && r.rnd > 0); saveCsv(`تحويل-بنكي-${ym}.csv`, [["م", "الاسم", "رقم الحساب", "المبلغ"], ...b.map((r, i) => [i + 1, r.e.fullName || empName(r.e), r.e.account, r.rnd]), ["", "الإجمالي", "", b.reduce((a, r) => a + r.rnd, 0)]]); return; }
   if (t.id === "exportCash") { const c = payRows(ym).filter((r) => r.method === "cash" && r.rnd > 0); saveCsv(`صرف-نقدي-${ym}.csv`, [["م", "الكود", "الاسم", "المبلغ", "التوقيع"], ...c.map((r, i) => [i + 1, r.e.code, empName(r.e), r.rnd, ""]), ["", "", "الإجمالي", c.reduce((a, r) => a + r.rnd, 0), ""]]); return; }
 });
@@ -1136,6 +1155,12 @@ document.addEventListener("change", async (ev) => {
   if (ST.busy && t.id !== "month" && !picked) return;
   if (t.id === "month" || picked) { refresh(t.value); return; }
   if (d.assignsel && t.value) { const to = t.value; act(() => db.crmAssign(Number(d.assignsel), to), `اتوزع على ${nameOf(to)}`); return; }
+  if (t.id === "empImpFile") {
+    const f = t.files[0]; t.value = ""; if (!f) return;
+    ST.EMP_IMP = { name: f.name, busy: true }; render();
+    try { ST.EMP_IMP = await readEmployeeSheet(f, ST.S); } catch (e) { ST.EMP_IMP = null; toast(/no code/.test(e.message) ? "مش لاقي عمود (كود البصمة) في الشيت. نزّل الشيت من هنا وعدّل عليه." : /not a zip|bad zip|unsupported/.test(e.message) ? "الملف مش Excel (xlsx) ولا CSV سليم." : errMsg(e), true); }
+    render(); return;
+  }
   if (t.id === "comImpFile") { const f = t.files[0]; t.value = ""; if (f) await comImportFile(f); return; }
   if (t.id === "comImpPaid") { if (ST.COM_IMP) ST.COM_IMP.paid = t.checked; return; }
   if (t.id === "comStatus") { COMF.status = t.value; render(); return; }

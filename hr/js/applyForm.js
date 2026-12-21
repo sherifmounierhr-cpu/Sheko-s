@@ -19,6 +19,7 @@ export const SECTIONS = [
   ] },
   { id: "me", title: "بياناتك", fields: [
     f("full_name", "الاسم بالكامل (رباعي)", "text", { required: true, autocomplete: "name", minlength: 5 }),
+    f("full_name_en", "الاسم بالإنجليزي (اختياري)", "text", { autocomplete: "off", maxlength: 80, dir: "ltr" }),
     f("dob", "تاريخ الميلاد", "date", { required: true }),
     f("nationality", "الجنسية", "text", { value: "مصري" }),
     f("marital", "الحالة الاجتماعية", "select", { options: ["أعزب / آنسة", "متزوج", "مطلق", "أرمل"] }),

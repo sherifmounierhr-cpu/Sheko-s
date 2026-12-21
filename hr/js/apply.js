@@ -1,9 +1,9 @@
 // Public job application: no account. Talks to the database as the Data API's
 // anonymous role, which can only read open positions and call hr_apply().
-import { createClient, SupabaseAuthAdapter } from "./vendor/neon.js?v=202612211311";
-import { NEON_AUTH_URL, NEON_DATA_API_URL, APPLY_GATE_URL, TURNSTILE_SITE_KEY } from "./config.js?v=202612211311";
-import "./datefix.js?v=202612211311";
-import { SECTIONS } from "./applyForm.js?v=202612211311";
+import { createClient, SupabaseAuthAdapter } from "./vendor/neon.js?v=202612211424";
+import { NEON_AUTH_URL, NEON_DATA_API_URL, APPLY_GATE_URL, TURNSTILE_SITE_KEY } from "./config.js?v=202612211424";
+import "./datefix.js?v=202612211424";
+import { SECTIONS } from "./applyForm.js?v=202612211424";
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -27,7 +27,7 @@ try {
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ at: Date.now(), data })); } catch { /* private mode: the draft lives in memory only */ } };
 
 const shown = (x) => !x.showWhen || data[x.showWhen[0]] === x.showWhen[1];
-const attrs = (x) => ["autocomplete", "dir", "inputmode", "min", "max", "minlength"].filter((k) => x[k] != null).map((k) => ` ${k}="${esc(x[k])}"`).join("");
+const attrs = (x) => ["autocomplete", "dir", "inputmode", "min", "max", "minlength", "maxlength"].filter((k) => x[k] != null).map((k) => ` ${k}="${esc(x[k])}"`).join("");
 
 function field(x) {
   const id = `f_${x.name}`, req = x.required ? ' required aria-required="true"' : "", star = x.required ? ' <span class="req" aria-hidden="true">*</span>' : "";
@@ -213,7 +213,7 @@ $("#applyForm").addEventListener("submit", (ev) => {
 // address skips that cache, so every file comes from the new build.
 function newBuild(v) { const u = new URL(location.href); u.searchParams.set("v", v); location.replace(u.href); }
 if (new URLSearchParams(location.search).has("v")) { const u = new URL(location.href); u.searchParams.delete("v"); history.replaceState(null, "", u.pathname + u.search + u.hash); }
-const BUILD = "202612211311";
+const BUILD = "202612211424";
 async function boot() {
   try {
     const { v } = await (await fetch("version.json", { cache: "no-store" })).json();
