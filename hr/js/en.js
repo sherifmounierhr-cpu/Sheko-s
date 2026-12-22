@@ -2139,4 +2139,9 @@ export const EN = {
   "الكود الجديد جاهز في أول (دخول الموظفين)": "The new code is ready at the top of (Employee sign-in)",
   "ملاحظة (للقراءة بس)": "Note (read only)",
   "موظف جديد": "New employee",
+  "مسح الطلب": "Delete application",
+  "مسح الطلب نهائيا؟": "Delete this application for good?",
+  "امسح الطلب": "Delete the application",
+  "اتمسح الطلب": "Application deleted",
+  "هيتمسح الطلب والـ CV والتقييم، ومش هتقدر ترجّعه.": "The application, CV and review will be deleted and cannot be restored.",
 };

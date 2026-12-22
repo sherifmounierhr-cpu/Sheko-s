@@ -1,6 +1,6 @@
 // Split from the old single app.js. State lives in state.js (ST); shared helpers live in core.js.
-import * as db from "../db.js?v=202612221252";
-import { SECTIONS, CRITERIA } from "../applyForm.js?v=202612221252";
+import * as db from "../db.js?v=202612221258";
+import { SECTIONS, CRITERIA } from "../applyForm.js?v=202612221258";
 import { ST } from "../state.js";
 import { APPLY_URL, cairoParts, esc, icon, nameOf, opts, today } from "../core.js";
 import { APP_ST, MATCH, appPill, empty, fmtDate, fold, matchPill } from "./common.js";
@@ -75,7 +75,8 @@ function appDetail(a) {
     <div class="mini"><div><span>الدرجة المبدئية</span><b>${a.auto}</b><small class="pill ${bc}">${bl}</small></div><div><span>المقابلة</span><b>${a.interview ?? "-"}</b><small>من 90</small></div><div><span>القرار</span><b class="sm">${esc(a.decision) || "-"}</b></div></div>
     <div class="row no-print"><a class="btn" href="tel:${esc(a.mobile)}">${esc(a.mobile)}</a><a class="btn" target="_blank" rel="noopener noreferrer" href="${waLink(a.mobile)}">واتساب</a>${a.email ? `<a class="btn" href="mailto:${esc(a.email)}">إيميل</a>` : ""}
       <span class="spacer"></span>${a.status !== "hired" ? `<label class="row field-inline">نقل إلى<select id="appSt" data-id="${a.id}">${opts(Object.entries(APP_ST).filter(([k]) => k !== "hired").map(([k, [l]]) => [k, l]), a.status)}</select></label>` : `<span class="note">اتعين بكود ${esc(a.hired)} · ${esc(nameOf(a.hired))}</span>`}
-      ${ST.R.admin && a.status !== "hired" ? `<button class="btn primary" data-apphire="${a.id}">${icon("user-check")}تعيين</button>` : ""}</div></div>
+      ${ST.R.admin && a.status !== "hired" ? `<button class="btn primary" data-apphire="${a.id}">${icon("user-check")}تعيين</button>` : ""}
+      ${ST.R.admin && a.status !== "hired" ? `<button class="btn danger" data-appdel="${a.id}">${icon("trash")}مسح الطلب</button>` : ""}</div></div>
   <div class="grid2 even">
     <div class="card"><h2>${icon("file-text")}الـ CV والنبذة</h2>
       <div class="row">${a.hasCv ? `<button class="btn" data-appcv="${a.id}">${icon("file-text")}نزّل الـ CV</button>` : '<span class="note">المتقدم مارفعش CV.</span>'}<span class="spacer"></span>${matchPill(a.cvMatch)}</div>

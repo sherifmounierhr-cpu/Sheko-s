@@ -1,8 +1,8 @@
 // Neon Auth + Neon Data API. Every read and write goes through row level
 // security in neon/schema.sql; the UI only hides what the database refuses.
-import { createClient, SupabaseAuthAdapter } from "./vendor/neon.js?v=202612221252";
-import { NEON_AUTH_URL, NEON_DATA_API_URL } from "./config.js?v=202612221252";
-import { isEn } from "./i18n.js?v=202612221252";
+import { createClient, SupabaseAuthAdapter } from "./vendor/neon.js?v=202612221258";
+import { NEON_AUTH_URL, NEON_DATA_API_URL } from "./config.js?v=202612221258";
+import { isEn } from "./i18n.js?v=202612221258";
 import { toEnglish } from "./names.js";
 
 export const configured = Boolean(NEON_AUTH_URL && NEON_DATA_API_URL);
@@ -639,6 +639,7 @@ export async function appReview(id, scores, date, interviewer, notes) {
   return check(await client.rpc("hr_app_review", { p_app: id, p_scores: scores, p_date: nullIfEmpty(date), p_interviewer: interviewer || null, p_notes: notes || null }));
 }
 export async function appDecide(id, decision, note) { check(await client.rpc("hr_app_decide", { p_app: id, p_decision: decision, p_note: note || null })); }
+export async function appDelete(id) { check(await client.rpc("hr_app_delete", { p_app: id })); }
 export async function appStatus(id, status) { check(await client.rpc("hr_app_status", { p_app: id, p_status: status })); }
 // CVs, HR's profile and interview invitations (neon/011_cv_leavers.sql)
 export async function appCv(id) { return check(await client.rpc("hr_app_cv", { p_app: id })); }
