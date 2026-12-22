@@ -19,16 +19,16 @@
 <title>Everest Eco System</title>
 <link rel="preload" href="fonts/ibm-plex-sans-arabic-arabic-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/ibm-plex-sans-arabic-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/fonts.css?v=202612211424">
-<link rel="stylesheet" href="css/app.css?v=202612211424">
-<script src="js/theme.js?v=202612211424"></script>
+<link rel="stylesheet" href="css/fonts.css?v=202612221116">
+<link rel="stylesheet" href="css/app.css?v=202612221116">
+<script src="js/theme.js?v=202612221116"></script>
 <!-- build:preload -->
 <link rel="modulepreload" href="dist/chunks/chunk-XGAWCB5B.js">
-<link rel="modulepreload" href="dist/chunks/chunk-UX5AIQUC.js">
+<link rel="modulepreload" href="dist/chunks/chunk-KRWIITJS.js">
 <link rel="modulepreload" href="dist/chunks/chunk-ZKZ7E7P7.js">
-<link rel="modulepreload" href="dist/chunks/home-4CCET7PD.js">
-<link rel="modulepreload" href="dist/chunks/chunk-VQYBPTW4.js">
-<link rel="modulepreload" href="dist/chunks/chunk-DHXVA5BX.js">
+<link rel="modulepreload" href="dist/chunks/home-CC4SSFCA.js">
+<link rel="modulepreload" href="dist/chunks/chunk-26DIZBQN.js">
+<link rel="modulepreload" href="dist/chunks/chunk-FFQWA4GL.js">
 <!-- /build:preload -->
 </head>
 <body>
@@ -59,6 +59,23 @@
         <input type="password" name="password2" minlength="8" autocomplete="new-password" dir="ltr" aria-describedby="loginErr"></label>
       <p class="err" id="loginErr" role="alert"></p>
       <button class="btn primary" id="loginBtn" type="submit">دخول</button>
+      <button class="btn linkish" id="forgotLink" type="button">نسيت الباسورد؟</button>
+    </form>
+    <form id="forgotForm" novalidate hidden>
+      <h2 class="ptitle">نسيت الباسورد؟</h2>
+      <p class="note">اكتب الإيميل اللي سجلت بيه وهنبعتلك رابط تختار منه باسورد جديد. الرابط بيشتغل مرة واحدة ولفترة قصيرة.</p>
+      <label>الإيميل<input type="email" name="email" required autocomplete="email" dir="ltr" aria-describedby="forgotMsg"></label>
+      <p class="err" id="forgotMsg" role="alert"></p>
+      <button class="btn primary" id="forgotBtn" type="submit">ابعتلي الرابط</button>
+      <button class="btn linkish" type="button" data-panel="login">رجوع للدخول</button>
+    </form>
+    <form id="resetForm" novalidate hidden>
+      <h2 class="ptitle">باسورد جديد</h2>
+      <label>الباسورد الجديد <span class="note">8 حروف على الأقل</span><input type="password" name="password" required minlength="8" autocomplete="new-password" dir="ltr" aria-describedby="resetMsg"></label>
+      <label>اكتبه تاني للتأكيد<input type="password" name="password2" required minlength="8" autocomplete="new-password" dir="ltr" aria-describedby="resetMsg"></label>
+      <p class="err" id="resetMsg" role="alert"></p>
+      <button class="btn primary" id="resetBtn" type="submit">احفظ الباسورد</button>
+      <button class="btn linkish" type="button" data-panel="login">رجوع للدخول</button>
     </form>
   </main>
 </div>
@@ -93,6 +110,7 @@
           <button class="btn sm" data-lang-set="ar" lang="ar">عربي</button><button class="btn sm" data-lang-set="en" lang="en" data-noi18n>English</button>
         </div>
         <button class="btn" id="refresh"><svg class="ic" aria-hidden="true"><use href="icons.svg#refresh"/></svg>تحديث البيانات</button>
+        <button class="btn" id="pwOpen"><svg class="ic" aria-hidden="true"><use href="icons.svg#key"/></svg>تغيير الباسورد</button>
         <button class="btn" id="logout"><svg class="ic" aria-hidden="true"><use href="icons.svg#logout"/></svg>خروج</button>
       </div>
     </div>
@@ -110,8 +128,17 @@
   <div class="row"><button class="btn" value="no">رجوع</button><button class="btn primary" value="yes" id="confirmYes">تأكيد</button></div></form>
 </dialog>
 
+<dialog class="confirm" id="pwDlg" aria-labelledby="pwTitle">
+  <form id="pwForm" novalidate><h2 id="pwTitle">تغيير الباسورد</h2>
+  <label>الباسورد الحالي<input type="password" name="current" required autocomplete="current-password" dir="ltr"></label>
+  <label>الباسورد الجديد <span class="note">8 حروف على الأقل</span><input type="password" name="password" required minlength="8" autocomplete="new-password" dir="ltr"></label>
+  <label>اكتبه تاني للتأكيد<input type="password" name="password2" required minlength="8" autocomplete="new-password" dir="ltr"></label>
+  <p class="err" id="pwMsg" role="alert"></p>
+  <div class="row"><button class="btn" type="button" id="pwCancel">رجوع</button><button class="btn primary" type="submit" id="pwSave">احفظ</button></div></form>
+</dialog>
+
 <div class="toasts" id="toasts"></div>
 <div class="sr-only" aria-live="polite" id="announce"></div>
-<script type="module" src="dist/app.js?v=202612211424"></script>
+<script type="module" src="dist/app.js?v=202612221116"></script>
 </body>
 </html>

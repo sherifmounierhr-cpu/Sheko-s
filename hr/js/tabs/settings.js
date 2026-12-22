@@ -1,7 +1,7 @@
 // Split from the old single app.js. State lives in state.js (ST); shared helpers live in core.js.
-import { DAYS, toMin, dur, monthDays, createEngine, readExport } from "../engine.js?v=202612211424";
-import { prayerTimes, PRAYER_NAMES } from "../prayer.js?v=202612211424";
-import { dueAlerts, prayersOn, placeOf } from "../alerts.js?v=202612211424";
+import { DAYS, toMin, dur, monthDays, createEngine, readExport } from "../engine.js?v=202612221116";
+import { prayerTimes, PRAYER_NAMES } from "../prayer.js?v=202612221116";
+import { dueAlerts, prayersOn, placeOf } from "../alerts.js?v=202612221116";
 import { ST } from "../state.js";
 import { ROLES, empName, esc, icon, nameOf, opts, stepText, to12, today } from "../core.js";
 import { empOpts, empty, fmtDate, fmtTs, mapLink } from "./common.js";
@@ -108,7 +108,7 @@ export function settings() {
   ${ST.S.users.map((u) => `<tr class="${!u.code && !u.roles.length ? "missing-name" : ""}"><td dir="ltr">${esc(u.email)}</td><td>${esc(u.name)}</td>
     <td><select data-user="${esc(u.id)}" data-f="code">${empOpts(u.code, "غير مربوط")}</select></td>
     ${ROLES.map(([r]) => `<td class="num"><input type="checkbox" data-user="${esc(u.id)}" data-role="${r}"${u.roles.includes(r) ? " checked" : ""}${u.id === ST.ME.id && r === "admin" ? " disabled" : ""} aria-label="${r}"></td>`).join("")}
-    <td><div class="row nowrap">${u.id !== ST.ME.id && (u.code || u.roles.length) ? `<button class="btn" data-viewas="${esc(u.id)}">${icon("eye")}شوف شاشته</button>` : ""}${u.id === ST.ME.id ? '<span class="note">انت</span>' : `<button class="btn danger" data-userdel="${esc(u.id)}">حذف</button>`}</div></td></tr>`).join("")}
+    <td><div class="row nowrap">${u.id !== ST.ME.id && (u.code || u.roles.length) ? `<button class="btn" data-viewas="${esc(u.id)}">${icon("eye")}شوف شاشته</button>` : ""}${u.id !== ST.ME.id && u.email ? `<button class="btn" data-userreset="${esc(u.id)}" title="يبعت رابط تغيير الباسورد على إيميله">${icon("key")}رابط باسورد</button>` : ""}${u.id !== ST.ME.id && u.code ? `<button class="btn" data-userrelease="${esc(u.id)}" title="حساب جديد بإيميل تاني">${icon("refresh")}حساب جديد</button>` : ""}${u.id === ST.ME.id ? '<span class="note">انت</span>' : `<button class="btn danger" data-userdel="${esc(u.id)}">حذف</button>`}</div></td></tr>`).join("")}
   </tbody></table></div></div>
 
   <div class="card"><h2>المواعيد والقواعد</h2><form class="add">

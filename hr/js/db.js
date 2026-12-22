@@ -1,8 +1,8 @@
 // Neon Auth + Neon Data API. Every read and write goes through row level
 // security in neon/schema.sql; the UI only hides what the database refuses.
-import { createClient, SupabaseAuthAdapter } from "./vendor/neon.js?v=202612211424";
-import { NEON_AUTH_URL, NEON_DATA_API_URL } from "./config.js?v=202612211424";
-import { isEn } from "./i18n.js?v=202612211424";
+import { createClient, SupabaseAuthAdapter } from "./vendor/neon.js?v=202612221116";
+import { NEON_AUTH_URL, NEON_DATA_API_URL } from "./config.js?v=202612221116";
+import { isEn } from "./i18n.js?v=202612221116";
 import { toEnglish } from "./names.js";
 
 export const configured = Boolean(NEON_AUTH_URL && NEON_DATA_API_URL);
@@ -97,6 +97,31 @@ export async function signIn(email, password) {
 export async function signUp(email, password, name) {
   const { error } = await client.auth.signUp({ email, password, options: { data: { name } } });
   if (error) throw error;
+}
+
+// ---- forgotten / changed password (Neon Auth: a one-time link by email)
+const ba = () => client.auth.getBetterAuthInstance();
+const authBase = () => location.origin + location.pathname.replace(/[^/]*$/, "");
+// always resolves the same way, so nobody can use this to find out which emails have an account
+export async function requestReset(email) {
+  const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo: authBase() });
+  if (error && /rate|too many|429/i.test(`${error.status} ${error.message}`)) throw error;
+}
+export async function setNewPassword(token, password) {
+  const r = await ba().resetPassword({ newPassword: password, token });
+  if (r?.error) throw r.error;
+}
+export async function changePassword(current, password) {
+  const r = await ba().changePassword({ currentPassword: current, newPassword: password, revokeOtherSessions: true });
+  if (r?.error) throw r.error;
+}
+// admin: let a person start over with a new account (option B). The old login keeps nothing:
+// no employee link, no roles. Returns the roles it had, for the new activation code.
+export async function releaseAccount(userId) {
+  const rows = check(await client.from("app_users").select("roles,employee_code").eq("user_id", userId));
+  const old = rows[0] || { roles: [], employee_code: null };
+  check(await client.from("app_users").update({ employee_code: null, roles: [] }).eq("user_id", userId));
+  return { roles: old.roles || [], code: old.employee_code || "" };
 }
 
 export async function signOut() {

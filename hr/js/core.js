@@ -1,16 +1,16 @@
-import * as db from "./db.js?v=202612211424";
-import { DAYS, toMin, dur, monthDays, createEngine, readExport } from "./engine.js?v=202612211424";
-import { SECTIONS, CRITERIA } from "./applyForm.js?v=202612211424";
-import { LANG, LOCALE, setLang, startTranslation, tr, loadEnglish } from "./i18n.js?v=202612211424";
-import { readSheets } from "./xlsx.js?v=202612211424";
+import * as db from "./db.js?v=202612221116";
+import { DAYS, toMin, dur, monthDays, createEngine, readExport } from "./engine.js?v=202612221116";
+import { SECTIONS, CRITERIA } from "./applyForm.js?v=202612221116";
+import { LANG, LOCALE, setLang, startTranslation, tr, loadEnglish } from "./i18n.js?v=202612221116";
+import { readSheets } from "./xlsx.js?v=202612221116";
 import { exportEmployees, readEmployeeSheet } from "./empsheet.js";
 import { toEnglish } from "./names.js";
-import * as P from "./punch.js?v=202612211424";
-import { shrink } from "./photo.js?v=202612211424";
-import { prayerTimes, PRAYER_NAMES } from "./prayer.js?v=202612211424";
-import { dueAlerts, prayersOn, placeOf } from "./alerts.js?v=202612211424";
-import { pushState, enablePush, disablePush, testPush, resyncPush } from "./push.js?v=202612211424";
-import { scopeAs, scopeEval, scopeTodos, scopeLive, scopeCrm, decidesFor, bossesOf } from "./viewas.js?v=202612211424";
+import * as P from "./punch.js?v=202612221116";
+import { shrink } from "./photo.js?v=202612221116";
+import { prayerTimes, PRAYER_NAMES } from "./prayer.js?v=202612221116";
+import { dueAlerts, prayersOn, placeOf } from "./alerts.js?v=202612221116";
+import { pushState, enablePush, disablePush, testPush, resyncPush } from "./push.js?v=202612221116";
+import { scopeAs, scopeEval, scopeTodos, scopeLive, scopeCrm, decidesFor, bossesOf } from "./viewas.js?v=202612221116";
 import { ST } from "./state.js";
 import { loginIntro, slidePill, pageIn } from "./motion.js";
 
@@ -126,7 +126,7 @@ function errMsg(e) { const m0 = String(e?.message || e); for (const [re, txt] of
 // ---------------------------------------------------------------- boot / auth
 // GitHub Pages lets browsers keep the page for up to 10 minutes. If a newer
 // build is out, reload once so nobody has to press Ctrl+Shift+R.
-const BUILD = "202612211424";
+const BUILD = "202612221116";
 // A plain reload can come back from the browser's cache (GitHub Pages lets it keep
 // pages for 10 minutes), still on the old build. Asking for the page under a new
 // address skips that cache, so every file comes from the new build.
@@ -143,6 +143,7 @@ async function fresh() {
 async function boot() {
   if (!(await fresh())) return;
   if (!db.configured) { show("setup"); return; }
+  if (resetLanding()) return;
   const user = await db.currentUser().catch(() => null);
   if (!user) { show("login"); return; }
   // these two don't need the person's record, so they run while it loads
@@ -357,34 +358,34 @@ export function render() {
 // VIEWS maps a tab key to its file and function; TABV keeps the functions already loaded.
 const TABV = {}, MODP = {};
 const VIEWS = {
-  empdata: { load: () => import("./tabs/empdata.js?v=202612211424"), fn: "empdata" },
-  com: { load: () => import("./tabs/com.js?v=202612211424"), fn: "com" },
-  mycom: { load: () => import("./tabs/mycom.js?v=202612211424"), fn: "mycom" },
-  leads: { load: () => import("./tabs/shared-crm-leads.js?v=202612211424"), fn: "leads" },
-  crm: { load: () => import("./tabs/crm.js?v=202612211424"), fn: "crm" },
-  org: { load: () => import("./tabs/org.js?v=202612211424"), fn: "org" },
-  tasks: { load: () => import("./tabs/tasks.js?v=202612211424"), fn: "tasks" },
-  reports: { load: () => import("./tabs/reports.js?v=202612211424"), fn: "reports" },
-  home: { load: () => import("./tabs/home.js?v=202612211424"), fn: "home" },
-  inbox: { load: () => import("./tabs/inbox.js?v=202612211424"), fn: "inbox" },
-  field: { load: () => import("./tabs/field.js?v=202612211424"), fn: "field" },
-  live: { load: () => import("./tabs/live.js?v=202612211424"), fn: "live" },
-  actions: { load: () => import("./tabs/actions.js?v=202612211424"), fn: "actions" },
-  dash: { load: () => import("./tabs/dash.js?v=202612211424"), fn: "dash" },
-  mine: { load: () => import("./tabs/mine.js?v=202612211424"), fn: "mine" },
-  train: { load: () => import("./tabs/train.js?v=202612211424"), fn: "train" },
-  requests: { load: () => import("./tabs/requests.js?v=202612211424"), fn: "requests" },
-  daily: { load: () => import("./tabs/daily.js?v=202612211424"), fn: "daily" },
-  meet: { load: () => import("./tabs/meet.js?v=202612211424"), fn: "meet" },
-  weekly: { load: () => import("./tabs/weekly.js?v=202612211424"), fn: "weekly" },
-  recruit: { load: () => import("./tabs/recruit.js?v=202612211424"), fn: "recruit" },
-  upload: { load: () => import("./tabs/upload.js?v=202612211424"), fn: "upload" },
-  sum: { load: () => import("./tabs/sum.js?v=202612211424"), fn: "sum" },
-  trainees: { load: () => import("./tabs/trainees.js?v=202612211424"), fn: "trainees" },
-  pay: { load: () => import("./tabs/pay.js?v=202612211424"), fn: "pay" },
-  emp: { load: () => import("./tabs/emp.js?v=202612211424"), fn: "emp" },
-  content: { load: () => import("./tabs/content.js?v=202612211424"), fn: "content" },
-  set: { load: () => import("./tabs/settings.js?v=202612211424"), fn: "settings" },
+  empdata: { load: () => import("./tabs/empdata.js?v=202612221116"), fn: "empdata" },
+  com: { load: () => import("./tabs/com.js?v=202612221116"), fn: "com" },
+  mycom: { load: () => import("./tabs/mycom.js?v=202612221116"), fn: "mycom" },
+  leads: { load: () => import("./tabs/shared-crm-leads.js?v=202612221116"), fn: "leads" },
+  crm: { load: () => import("./tabs/crm.js?v=202612221116"), fn: "crm" },
+  org: { load: () => import("./tabs/org.js?v=202612221116"), fn: "org" },
+  tasks: { load: () => import("./tabs/tasks.js?v=202612221116"), fn: "tasks" },
+  reports: { load: () => import("./tabs/reports.js?v=202612221116"), fn: "reports" },
+  home: { load: () => import("./tabs/home.js?v=202612221116"), fn: "home" },
+  inbox: { load: () => import("./tabs/inbox.js?v=202612221116"), fn: "inbox" },
+  field: { load: () => import("./tabs/field.js?v=202612221116"), fn: "field" },
+  live: { load: () => import("./tabs/live.js?v=202612221116"), fn: "live" },
+  actions: { load: () => import("./tabs/actions.js?v=202612221116"), fn: "actions" },
+  dash: { load: () => import("./tabs/dash.js?v=202612221116"), fn: "dash" },
+  mine: { load: () => import("./tabs/mine.js?v=202612221116"), fn: "mine" },
+  train: { load: () => import("./tabs/train.js?v=202612221116"), fn: "train" },
+  requests: { load: () => import("./tabs/requests.js?v=202612221116"), fn: "requests" },
+  daily: { load: () => import("./tabs/daily.js?v=202612221116"), fn: "daily" },
+  meet: { load: () => import("./tabs/meet.js?v=202612221116"), fn: "meet" },
+  weekly: { load: () => import("./tabs/weekly.js?v=202612221116"), fn: "weekly" },
+  recruit: { load: () => import("./tabs/recruit.js?v=202612221116"), fn: "recruit" },
+  upload: { load: () => import("./tabs/upload.js?v=202612221116"), fn: "upload" },
+  sum: { load: () => import("./tabs/sum.js?v=202612221116"), fn: "sum" },
+  trainees: { load: () => import("./tabs/trainees.js?v=202612221116"), fn: "trainees" },
+  pay: { load: () => import("./tabs/pay.js?v=202612221116"), fn: "pay" },
+  emp: { load: () => import("./tabs/emp.js?v=202612221116"), fn: "emp" },
+  content: { load: () => import("./tabs/content.js?v=202612221116"), fn: "content" },
+  set: { load: () => import("./tabs/settings.js?v=202612221116"), fn: "settings" },
 };
 const viewMod = (t) => (MODP[t] ||= VIEWS[t].load());
 function loadTab(t) {
@@ -1114,6 +1115,27 @@ document.addEventListener("click", async (ev) => {
     return;
   }
   if (t.id === "refresh") { closeMenu(); ST.LAST = await db.lastPunchDay().catch(() => ST.LAST); await refresh(); toast("البيانات اتحدثت"); return; }
+  if (t.id === "pwOpen") { closeMenu(); $("#pwMsg").textContent = ""; $("#pwForm").reset(); $("#pwDlg").showModal(); return; }
+  if (t.id === "pwCancel") { $("#pwDlg").close(); return; }
+  if (t.id === "forgotLink") { const em = $("#loginForm [name=email]").value.trim(); loginPanel("forgot"); if (em) $("#forgotForm [name=email]").value = em; return; }
+  if (d.panel) { loginPanel(d.panel); return; }
+  if (d.userreset) {
+    const u = ST.S.users.find((x) => x.id === d.userreset); if (!u?.email) return;
+    if (!(await ask("إرسال رابط تغيير الباسورد", `هيتبعت رابط على ${u.email}. الموظف هو اللي يختار الباسورد الجديد، وإنت مش بتشوفه.`, "ابعت الرابط"))) return;
+    try { await db.requestReset(u.email); toast(`اتبعت الرابط على ${u.email}`); } catch (e) { toast(resetErr(e), true); }
+    return;
+  }
+  if (d.userrelease) {
+    const u = ST.S.users.find((x) => x.id === d.userrelease); if (!u?.code) return;
+    if (!(await ask("حساب جديد للموظف", `الحساب القديم (${u.email}) هيتفصل عن ${nameOf(u.code)} ومش هيبقى ليه أي صلاحيات. وهتعمل كود تفعيل جديد يعمل بيه الموظف حساب بإيميل تاني، بنفس الصلاحيات.`, "اعمل كود جديد", true))) return;
+    act(async () => {
+      const old = await db.releaseAccount(u.id);
+      const ok = old.roles.filter((r) => !["commissions"].includes(r)), dropped = old.roles.length - ok.length;
+      const token = await db.createInvite(old.code, ok); ST.INVITE = { code: old.code, token };
+      if (dropped) toast("صلاحية العمولات لازم يرجّعها مسؤول العمولات بنفسه.");
+    }, "الكود الجديد جاهز في أول (دخول الموظفين)");
+    return;
+  }
   if (t.id === "logout" || t.id === "logout2") { await db.signOut(); location.reload(); return; }
   if (t.id === "claim") { try { const ok = await db.claimAdmin(); if (ok) location.reload(); else toast("فيه مدير نظام بالفعل. اطلب منه يفعّل حسابك.", true); } catch (e) { toast(errMsg(e), true); } return; }
   if (d.decide) { const note = document.querySelector(`[data-dnote="${d.decide}"]`)?.value || ""; act(() => db.decideRequest(Number(d.decide), d.s, note), d.s === "معتمد" ? "اتوافق على الطلب" : d.s === "مرفوض" ? "اترفض الطلب" : "رجع للمراجعة"); return; }
@@ -1293,6 +1315,9 @@ document.addEventListener("submit", async (ev) => {
   ev.preventDefault(); if (ST.busy) return;
   const f = ev.target, v = Object.fromEntries(new FormData(f));
   if (f.id === "loginForm") return login(v);
+  if (f.id === "forgotForm") return forgotSubmit(v);
+  if (f.id === "resetForm") return resetSubmit(v);
+  if (f.id === "pwForm") return pwSubmit(v);
   if (f.id === "profForm") { await profileSubmit(f); return; }
   if (f.id === "profAdminForm") { await profileAdminSubmit(f); return; }
   if (f.id === "nsForm") { nsSubmit(f, v); return; }
@@ -1501,9 +1526,56 @@ async function checkIn(v) {
   } catch (e) { toast(errMsg(e), true); btn.disabled = false; btn.textContent = "سجل موقعي دلوقتي"; }
 }
 
+// ---- forgotten password: the emailed link comes back here as ?token=... (or ?error=...)
+let RESET_TOKEN = "";
+function loginPanel(name, note = "") {
+  for (const [id, n] of [["loginForm", "login"], ["forgotForm", "forgot"], ["resetForm", "reset"]]) $(`#${id}`).hidden = n !== name;
+  for (const id of ["loginErr", "forgotMsg", "resetMsg"]) $(`#${id}`).textContent = "";
+  if (note) $(name === "login" ? "#loginErr" : name === "forgot" ? "#forgotMsg" : "#resetMsg").textContent = note;
+  $(`#${name === "login" ? "loginForm" : name === "forgot" ? "forgotForm" : "resetForm"} input:not([type=radio])`)?.focus();
+}
+function resetLanding() {
+  const u = new URL(location.href), tok = u.searchParams.get("token"), bad = u.searchParams.get("error");
+  if (!tok && !bad) return false;
+  u.searchParams.delete("token"); u.searchParams.delete("error"); history.replaceState(null, "", u.pathname + u.search + u.hash);
+  show("login");
+  if (tok) { RESET_TOKEN = tok; loginPanel("reset"); }
+  else loginPanel("forgot", "الرابط ده منتهي أو اتستخدم قبل كده. اطلب رابط جديد.");
+  return true;
+}
+const resetErr = (e) => /rate|too many|429/i.test(`${e?.status} ${e?.message}`) ? "محاولات كتير. استنى دقيقة وجرب تاني." : /token|expired|invalid/i.test(`${e?.code} ${e?.message}`) ? "الرابط ده منتهي أو اتستخدم قبل كده. اطلب رابط جديد." : `حصلت مشكلة: ${e?.message || e}`;
+
+async function forgotSubmit(v) {
+  const btn = $("#forgotBtn"), msg = $("#forgotMsg"), label = btn.textContent; msg.textContent = "";
+  if (!/^\S+@\S+\.\S+$/.test((v.email || "").trim())) { msg.textContent = "اكتب إيميل صحيح."; return; }
+  btn.disabled = true; btn.textContent = "لحظة...";
+  try { await db.requestReset(v.email.trim()); loginPanel("login", "لو الإيميل ده مسجل، هيوصله رابط تغيير الباسورد خلال دقايق. شوف الـ Spam كمان."); $("#loginErr").classList.add("okmsg"); }
+  catch (e) { msg.textContent = resetErr(e); }
+  finally { btn.disabled = false; btn.textContent = label; }
+}
+async function resetSubmit(v) {
+  const btn = $("#resetBtn"), msg = $("#resetMsg"), label = btn.textContent; msg.textContent = "";
+  if ((v.password || "").length < 8) { msg.textContent = "الباسورد لازم يكون 8 حروف أو أكتر."; return; }
+  if (v.password !== v.password2) { msg.textContent = "الباسورد والتأكيد مش زي بعض. اكتبهم تاني."; return; }
+  btn.disabled = true; btn.textContent = "لحظة...";
+  try { await db.setNewPassword(RESET_TOKEN, v.password); RESET_TOKEN = ""; loginPanel("login", "الباسورد اتغير. ادخل بيه دلوقتي."); $("#loginErr").classList.add("okmsg"); }
+  catch (e) { msg.textContent = resetErr(e); }
+  finally { btn.disabled = false; btn.textContent = label; }
+}
+async function pwSubmit(v) {
+  const btn = $("#pwSave"), msg = $("#pwMsg"), label = btn.textContent; msg.textContent = "";
+  if ((v.password || "").length < 8) { msg.textContent = "الباسورد الجديد لازم يكون 8 حروف أو أكتر."; return; }
+  if (v.password !== v.password2) { msg.textContent = "الباسورد والتأكيد مش زي بعض."; return; }
+  if (v.password === v.current) { msg.textContent = "الباسورد الجديد لازم يختلف عن الحالي."; return; }
+  btn.disabled = true; btn.textContent = "لحظة...";
+  try { await db.changePassword(v.current, v.password); $("#pwDlg").close(); $("#pwForm").reset(); toast("الباسورد اتغير"); }
+  catch (e) { msg.textContent = /password|invalid|credential/i.test(`${e?.code} ${e?.message}`) && !/short|length/i.test(e?.message) ? "الباسورد الحالي غلط." : resetErr(e); }
+  finally { btn.disabled = false; btn.textContent = label; }
+}
+
 async function login(v) {
   const btn = $("#loginBtn"), err = $("#loginErr"), label = btn.textContent;
-  err.textContent = "";
+  err.textContent = ""; err.classList.remove("okmsg");
   if (!/^\S+@\S+\.\S+$/.test(v.email.trim())) { err.textContent = "اكتب إيميل صحيح."; $("#loginForm [name=email]").focus(); return; }
   if (v.password.length < 8) { err.textContent = "الباسورد لازم يكون 8 حروف أو أكتر."; $("#loginForm [name=password]").focus(); return; }
   if (v.mode === "signup" && v.password !== v.password2) { err.textContent = "الباسورد والتأكيد مش زي بعض. اكتبهم تاني."; $("#loginForm [name=password2]").value = ""; $("#loginForm [name=password2]").focus(); return; }
@@ -1513,7 +1585,8 @@ async function login(v) {
     await db.signIn(v.email.trim(), v.password);
     location.reload();
   } catch (e) {
-    err.textContent = v.mode === "signup" ? `مقدرتش أعمل الحساب: ${e.message || e}` : "الإيميل أو الباسورد غلط. جرب تاني.";
+    err.classList.remove("okmsg");
+    err.textContent = v.mode === "signup" ? `مقدرتش أعمل الحساب: ${e.message || e}` : /rate|too many|429/i.test(`${e?.status} ${e?.message}`) ? "محاولات كتير. استنى دقيقة وجرب تاني." : "الإيميل أو الباسورد غلط. لو نسيته دوس (نسيت الباسورد؟).";
   } finally { btn.disabled = false; btn.textContent = label; }
 }
 document.addEventListener("input", (ev) => {
@@ -1523,7 +1596,7 @@ document.addEventListener("input", (ev) => {
   if (ev.target.name === "mode") {
     const signup = ev.target.value === "signup";
     $("#nameRow").hidden = !signup; $("#pwHint").hidden = !signup; $("#pw2Row").hidden = !signup; $("#loginForm [name=password2]").required = signup;
-    $("#loginBtn").textContent = signup ? "إنشاء الحساب" : "دخول";
+    $("#loginBtn").textContent = signup ? "إنشاء الحساب" : "دخول"; $("#forgotLink").hidden = signup;
     $("#loginForm [name=password]").autocomplete = signup ? "new-password" : "current-password";
   }
 });

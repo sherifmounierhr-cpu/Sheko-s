@@ -782,3 +782,10 @@ button.pchip:hover { transform: translateY(-3px); box-shadow: 0 14px 24px -10px 
   :root:not([data-theme="light"]) .track { box-shadow: inset 0 2px 4px rgb(0 0 0 / .5), 0 1px 0 rgb(255 255 255 / .06); }
 }
 details.fold > summary, .brand .hr, .evalbox .big-n, .brand h1 { font-family: var(--body); font-weight: 700; }
+
+/* ---------------------------------------------------------------- forgotten password */
+.btn.linkish { background: none; border: 0; box-shadow: none; color: var(--accent-strong); text-decoration: underline; text-underline-offset: 3px; padding: 6px 4px; min-height: 0; justify-self: center; }
+.ptitle { margin: 0 0 4px; font-size: 19px; }
+.qcard form[hidden] { display: none; }
+#pwDlg form { display: flex; flex-direction: column; gap: 10px; }
+.err.okmsg { color: var(--ok); }
