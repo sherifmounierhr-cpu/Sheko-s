@@ -789,3 +789,20 @@ details.fold > summary, .brand .hr, .evalbox .big-n, .brand h1 { font-family: va
 .qcard form[hidden] { display: none; }
 #pwDlg form { display: flex; flex-direction: column; gap: 10px; }
 .err.okmsg { color: var(--ok); }
+/* Vercel web interface guidelines (Dec 2026 review) */
+button, a, summary, label, select, [role="button"] { touch-action: manipulation; -webkit-tap-highlight-color: color-mix(in srgb, var(--accent) 16%, transparent); }
+dialog.sheet .in, dialog.confirm, .menu-pop { overscroll-behavior: contain; }
+h1, h2, h3, .page-title, details.fold > summary span { text-wrap: balance; }
+.menu-pop { will-change: transform, opacity; }
+
+/* GSAP motion redesign (Dec 2026): light that follows the mouse, hero contour that leans, lift on hover */
+.hero { background-position: left calc(-40px + var(--hx, 0px)) top calc(-30px + var(--hy, 0px)), 0 0; }
+@media (hover: hover) and (pointer: fine) {
+  .card:not(.hero):hover, .kpi:hover { background-image: radial-gradient(280px circle at var(--mx, 50%) var(--my, 50%), color-mix(in srgb, var(--accent) 12%, transparent), transparent 70%); }
+  .kpi { transition: transform .25s cubic-bezier(.2,.8,.2,1), box-shadow .25s; }
+  .kpi:hover { transform: translateY(-3px); }
+  .hero .kpi:hover { background-image: none; }
+  .btn.primary { will-change: transform; }
+}
+.btn:active { transform: scale(.97); }
+@media (prefers-reduced-motion: reduce) { .kpi:hover { transform: none; } }

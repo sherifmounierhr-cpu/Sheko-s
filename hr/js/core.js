@@ -1,18 +1,18 @@
-import * as db from "./db.js?v=202612221116";
-import { DAYS, toMin, dur, monthDays, createEngine, readExport } from "./engine.js?v=202612221116";
-import { SECTIONS, CRITERIA } from "./applyForm.js?v=202612221116";
-import { LANG, LOCALE, setLang, startTranslation, tr, loadEnglish } from "./i18n.js?v=202612221116";
-import { readSheets } from "./xlsx.js?v=202612221116";
+import * as db from "./db.js?v=202612221123";
+import { DAYS, toMin, dur, monthDays, createEngine, readExport } from "./engine.js?v=202612221123";
+import { SECTIONS, CRITERIA } from "./applyForm.js?v=202612221123";
+import { LANG, LOCALE, setLang, startTranslation, tr, loadEnglish } from "./i18n.js?v=202612221123";
+import { readSheets } from "./xlsx.js?v=202612221123";
 import { exportEmployees, readEmployeeSheet } from "./empsheet.js";
 import { toEnglish } from "./names.js";
-import * as P from "./punch.js?v=202612221116";
-import { shrink } from "./photo.js?v=202612221116";
-import { prayerTimes, PRAYER_NAMES } from "./prayer.js?v=202612221116";
-import { dueAlerts, prayersOn, placeOf } from "./alerts.js?v=202612221116";
-import { pushState, enablePush, disablePush, testPush, resyncPush } from "./push.js?v=202612221116";
-import { scopeAs, scopeEval, scopeTodos, scopeLive, scopeCrm, decidesFor, bossesOf } from "./viewas.js?v=202612221116";
+import * as P from "./punch.js?v=202612221123";
+import { shrink } from "./photo.js?v=202612221123";
+import { prayerTimes, PRAYER_NAMES } from "./prayer.js?v=202612221123";
+import { dueAlerts, prayersOn, placeOf } from "./alerts.js?v=202612221123";
+import { pushState, enablePush, disablePush, testPush, resyncPush } from "./push.js?v=202612221123";
+import { scopeAs, scopeEval, scopeTodos, scopeLive, scopeCrm, decidesFor, bossesOf } from "./viewas.js?v=202612221123";
 import { ST } from "./state.js";
-import { loginIntro, slidePill, pageIn } from "./motion.js";
+import { loginIntro, slidePill, pageIn, popMotion, sheetOpen, sheetClose, dialogIn, foldClick, wireHands } from "./motion.js";
 
 await loadEnglish();
 export const MEET_KINDS = ["اجتماع مع عميل خارج المكتب", "معاينة موقع مع عميل", "اجتماع مع عميل في المكتب", "مأمورية عمل", "معرض / إيفنت"];
@@ -96,7 +96,7 @@ function ask(title, text = "", yes = "تأكيد", danger = false) {
   $("#confirmTitle").textContent = title; $("#confirmText").textContent = text;
   const y = $("#confirmYes"); y.textContent = yes; y.className = `btn ${danger ? "danger" : "primary"}`;
   d.returnValue = "";
-  return new Promise((res) => { d.addEventListener("close", () => res(d.returnValue === "yes"), { once: true }); d.showModal(); y.focus(); });
+  return new Promise((res) => { d.addEventListener("close", () => res(d.returnValue === "yes"), { once: true }); d.showModal(); dialogIn(d); y.focus(); });
 }
 const CRM_ERR = [[/section hidden/, "الجزء ده مقفول عليك. المسؤول الأساسي للعمولات هو اللي يفتحه."], [/bad fee/, "مصاريف الإدارة والتحصيل لازم تكون واحدة من اللي في الإعدادات."], [/only the primary commissions owner/, "المسؤول الأساسي للعمولات بس هو اللي يغيّر ده."],
   [/shares over 100/, "مجموع نسب الموظفين في الصفقة دي هيعدّي 100%."], [/collected part locked/, "الدفعة دي اتحصّلت، فمبلغها ونوعها مقفولين."],
@@ -126,7 +126,7 @@ function errMsg(e) { const m0 = String(e?.message || e); for (const [re, txt] of
 // ---------------------------------------------------------------- boot / auth
 // GitHub Pages lets browsers keep the page for up to 10 minutes. If a newer
 // build is out, reload once so nobody has to press Ctrl+Shift+R.
-const BUILD = "202612221116";
+const BUILD = "202612221123";
 // A plain reload can come back from the browser's cache (GitHub Pages lets it keep
 // pages for 10 minutes), still on the old build. Asking for the page under a new
 // address skips that cache, so every file comes from the new build.
@@ -358,34 +358,34 @@ export function render() {
 // VIEWS maps a tab key to its file and function; TABV keeps the functions already loaded.
 const TABV = {}, MODP = {};
 const VIEWS = {
-  empdata: { load: () => import("./tabs/empdata.js?v=202612221116"), fn: "empdata" },
-  com: { load: () => import("./tabs/com.js?v=202612221116"), fn: "com" },
-  mycom: { load: () => import("./tabs/mycom.js?v=202612221116"), fn: "mycom" },
-  leads: { load: () => import("./tabs/shared-crm-leads.js?v=202612221116"), fn: "leads" },
-  crm: { load: () => import("./tabs/crm.js?v=202612221116"), fn: "crm" },
-  org: { load: () => import("./tabs/org.js?v=202612221116"), fn: "org" },
-  tasks: { load: () => import("./tabs/tasks.js?v=202612221116"), fn: "tasks" },
-  reports: { load: () => import("./tabs/reports.js?v=202612221116"), fn: "reports" },
-  home: { load: () => import("./tabs/home.js?v=202612221116"), fn: "home" },
-  inbox: { load: () => import("./tabs/inbox.js?v=202612221116"), fn: "inbox" },
-  field: { load: () => import("./tabs/field.js?v=202612221116"), fn: "field" },
-  live: { load: () => import("./tabs/live.js?v=202612221116"), fn: "live" },
-  actions: { load: () => import("./tabs/actions.js?v=202612221116"), fn: "actions" },
-  dash: { load: () => import("./tabs/dash.js?v=202612221116"), fn: "dash" },
-  mine: { load: () => import("./tabs/mine.js?v=202612221116"), fn: "mine" },
-  train: { load: () => import("./tabs/train.js?v=202612221116"), fn: "train" },
-  requests: { load: () => import("./tabs/requests.js?v=202612221116"), fn: "requests" },
-  daily: { load: () => import("./tabs/daily.js?v=202612221116"), fn: "daily" },
-  meet: { load: () => import("./tabs/meet.js?v=202612221116"), fn: "meet" },
-  weekly: { load: () => import("./tabs/weekly.js?v=202612221116"), fn: "weekly" },
-  recruit: { load: () => import("./tabs/recruit.js?v=202612221116"), fn: "recruit" },
-  upload: { load: () => import("./tabs/upload.js?v=202612221116"), fn: "upload" },
-  sum: { load: () => import("./tabs/sum.js?v=202612221116"), fn: "sum" },
-  trainees: { load: () => import("./tabs/trainees.js?v=202612221116"), fn: "trainees" },
-  pay: { load: () => import("./tabs/pay.js?v=202612221116"), fn: "pay" },
-  emp: { load: () => import("./tabs/emp.js?v=202612221116"), fn: "emp" },
-  content: { load: () => import("./tabs/content.js?v=202612221116"), fn: "content" },
-  set: { load: () => import("./tabs/settings.js?v=202612221116"), fn: "settings" },
+  empdata: { load: () => import("./tabs/empdata.js?v=202612221123"), fn: "empdata" },
+  com: { load: () => import("./tabs/com.js?v=202612221123"), fn: "com" },
+  mycom: { load: () => import("./tabs/mycom.js?v=202612221123"), fn: "mycom" },
+  leads: { load: () => import("./tabs/shared-crm-leads.js?v=202612221123"), fn: "leads" },
+  crm: { load: () => import("./tabs/crm.js?v=202612221123"), fn: "crm" },
+  org: { load: () => import("./tabs/org.js?v=202612221123"), fn: "org" },
+  tasks: { load: () => import("./tabs/tasks.js?v=202612221123"), fn: "tasks" },
+  reports: { load: () => import("./tabs/reports.js?v=202612221123"), fn: "reports" },
+  home: { load: () => import("./tabs/home.js?v=202612221123"), fn: "home" },
+  inbox: { load: () => import("./tabs/inbox.js?v=202612221123"), fn: "inbox" },
+  field: { load: () => import("./tabs/field.js?v=202612221123"), fn: "field" },
+  live: { load: () => import("./tabs/live.js?v=202612221123"), fn: "live" },
+  actions: { load: () => import("./tabs/actions.js?v=202612221123"), fn: "actions" },
+  dash: { load: () => import("./tabs/dash.js?v=202612221123"), fn: "dash" },
+  mine: { load: () => import("./tabs/mine.js?v=202612221123"), fn: "mine" },
+  train: { load: () => import("./tabs/train.js?v=202612221123"), fn: "train" },
+  requests: { load: () => import("./tabs/requests.js?v=202612221123"), fn: "requests" },
+  daily: { load: () => import("./tabs/daily.js?v=202612221123"), fn: "daily" },
+  meet: { load: () => import("./tabs/meet.js?v=202612221123"), fn: "meet" },
+  weekly: { load: () => import("./tabs/weekly.js?v=202612221123"), fn: "weekly" },
+  recruit: { load: () => import("./tabs/recruit.js?v=202612221123"), fn: "recruit" },
+  upload: { load: () => import("./tabs/upload.js?v=202612221123"), fn: "upload" },
+  sum: { load: () => import("./tabs/sum.js?v=202612221123"), fn: "sum" },
+  trainees: { load: () => import("./tabs/trainees.js?v=202612221123"), fn: "trainees" },
+  pay: { load: () => import("./tabs/pay.js?v=202612221123"), fn: "pay" },
+  emp: { load: () => import("./tabs/emp.js?v=202612221123"), fn: "emp" },
+  content: { load: () => import("./tabs/content.js?v=202612221123"), fn: "content" },
+  set: { load: () => import("./tabs/settings.js?v=202612221123"), fn: "settings" },
 };
 const viewMod = (t) => (MODP[t] ||= VIEWS[t].load());
 function loadTab(t) {
@@ -418,6 +418,8 @@ const meetBadge = () => { const n = ST.S.meetings.filter((m) => m.rawStatus === 
 // Remembers which sections the user opened, so a re-render keeps them open.
 export const OPEN = new Map();
 document.addEventListener("toggle", (ev) => { const k = ev.target.dataset?.fold; if (k) OPEN.set(k, ev.target.open); }, true);
+document.addEventListener("click", foldClick);
+wireHands();
 const BRK_SEEN = new Set();
 const cairoHM = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Cairo", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 export const nowMin = (d = new Date()) => { const [h, m] = cairoHM.format(d).split(":").map(Number); return h * 60 + m; };
@@ -500,7 +502,7 @@ async function shrinkFiles(f) {
   return { photo, front, back };
 }
 async function profileSubmit(f) {
-  const msg = $("#profMsg"), btn = f.querySelector("button[type=submit]"); msg.textContent = "جاري الحفظ..."; btn.disabled = true;
+  const msg = $("#profMsg"), btn = f.querySelector("button[type=submit]"); msg.textContent = "جاري الحفظ…"; btn.disabled = true;
   try {
     const imgs = await shrinkFiles(f);
     await db.profileSave({ phone: f.elements.phone.value.trim(), nid: f.elements.nid.value.trim(), ...imgs, consent: !!f.elements.consent?.checked });
@@ -513,7 +515,7 @@ async function profileOpen(code) {
   try { ST.PROFV = await db.profileGet(code); } catch (e) { ST.PROFV = null; toast(errMsg(e), true); }
 }
 async function profileAdminSubmit(f) {
-  const code = f.dataset.code, msg = $("#profAdminMsg"), btn = f.querySelector("button[type=submit]"); msg.textContent = "جاري الحفظ..."; btn.disabled = true;
+  const code = f.dataset.code, msg = $("#profAdminMsg"), btn = f.querySelector("button[type=submit]"); msg.textContent = "جاري الحفظ…"; btn.disabled = true;
   try {
     const imgs = await shrinkFiles(f);
     await db.profileAdminSave(code, { phone: f.elements.phone.value.trim(), nid: f.elements.nid.value.trim(), birth: f.elements.birth.value, ...imgs });
@@ -744,7 +746,7 @@ async function punchDo(what) {
   if (what === "consent") { try { await db.punchConsent(); ST.PUNCH_MSG = ""; await punchLoad(); } catch (e) { toast(errMsg(e), true); } render(); return; }
   if (what === "register") {
     try {
-      punchSay("الموبايل هيطلب منك البصمة...");
+      punchSay("الموبايل هيطلب منك البصمة…");
       const k = await P.register(ST.PUNCH.rp_id || location.hostname, ST.ME.email || ST.ME.code, empName(empBy(ST.ME.code)));
       await db.punchRegister(k); ST.PUNCH_MSG = ""; toast("اتسجل الموبايل. مستني موافقة الإدارة"); await punchLoad(); render();
     } catch (e) { punchSay(punchErr(e)); }
@@ -754,9 +756,9 @@ async function punchDo(what) {
   if (btn) btn.disabled = true;
   try {
     if (!ST.PUNCH_CH || Date.now() - ST.PUNCH_CH.at > 100000) ST.PUNCH_CH = { ...(await db.punchChallenge()), at: Date.now() };
-    punchSay("بص للموبايل...");
+    punchSay("بص للموبايل…");
     const a = await P.assert(ST.PUNCH_CH); ST.PUNCH_CH = null;
-    punchSay("باخد الصورة والموقع...");
+    punchSay("باخد الصورة والموقع…");
     const cam = $("#punchCam"); if (cam) cam.hidden = false;
     const [photo, pos] = await Promise.all([P.selfie(cam || document.createElement("video")), locate()]);
     if (cam) cam.hidden = true;
@@ -962,7 +964,7 @@ document.addEventListener("click", async (ev) => {
   if (d.pimg) { try { ST.PROFIMG[d.pimg] = (await db.profileImage(...d.pimg.split("|"))) || ""; } catch (e) { toast(errMsg(e), true); } render(); return; }
   if (d.tour) { tourStep(d.tour); return; }
   if (d.tab || d.go) {
-    const sheet = $("#moreSheet"); if (sheet.open) sheet.close();
+    const sheet = $("#moreSheet"); sheetClose(sheet);
     await go(d.tab || d.go);
     if (d.tab) $("#main").focus({ preventScroll: true });
     window.scrollTo({ top: 0 });
@@ -1022,13 +1024,13 @@ document.addEventListener("click", async (ev) => {
   if (d.todoemp) { ST.TODO_EMP = ST.TODO_EMP === d.todoemp ? "" : d.todoemp; ST.TODO_EDIT = 0; render(); return; }
   if (d.todoedit != null) { ST.TODO_EDIT = Number(d.todoedit); render(); if (ST.TODO_EDIT) $(`#todoEdit${ST.TODO_EDIT} [name=title]`)?.focus(); return; }
   if (d.todocancel) { const x = ST.TODO.find((y) => y.id === Number(d.todocancel)); if (x && (await ask("تشيل المهمة دي؟", x.title, "شيلها", true))) await act(() => db.todoCancel(x.id), "اتشالت المهمة"); return; }
-  if (t.id === "moreBtn") { $("#moreSheet").showModal(); $("#moreSheet .nav-item")?.focus(); return; }
+  if (t.id === "moreBtn") { sheetOpen($("#moreSheet")); $("#moreSheet .nav-item")?.focus(); return; }
   if (t.id === "menuBtn") { toggleMenu(); return; }
   if (d.themeSet) { setTheme(d.themeSet); return; }
   if (d.langSet) { if (d.langSet !== LANG) setLang(d.langSet); return; }
   if (d.tip != null) { const box = $("#calTip"); if (box) box.textContent = d.tip; return; }
   if (t.id === "pwToggle") { const i = $("#loginForm [name=password]"), on = i.type === "password"; i.type = on ? "text" : "password"; $("#loginForm [name=password2]").type = i.type; t.setAttribute("aria-pressed", String(on)); t.setAttribute("aria-label", on ? "إخفاء الباسورد" : "إظهار الباسورد"); t.innerHTML = icon(on ? "eye-off" : "eye"); return; }
-  if (t.id === "loadComp") { t.disabled = true; t.textContent = "جاري التحميل..."; try { await loadComparison(); } catch (e) { toast(errMsg(e), true); ST.COMP = null; } render(); return; }
+  if (t.id === "loadComp") { t.disabled = true; t.textContent = "جاري التحميل…"; try { await loadComparison(); } catch (e) { toast(errMsg(e), true); ST.COMP = null; } render(); return; }
   if (t.id === "liveNow") { loadLive(); return; }
   if (t.id === "loadAudit") { try { ST.AUDIT = await db.audit(200); } catch (e) { toast(errMsg(e), true); } render(); return; }
   if (t.id === "invCopy") { navigator.clipboard?.writeText($("#invMsg").value).then(() => toast("اتنسخت")); return; }
@@ -1104,7 +1106,7 @@ document.addEventListener("click", async (ev) => {
   if (d.emp) { ST.dailyEmp = d.emp; ST.tab = "daily"; render(); return; }
   if (d.payf) { ST.payFilter = d.payf; render(); return; }
   if (t.id === "diag") {
-    const box = $("#diagOut"); box.textContent = "جاري الفحص...";
+    const box = $("#diagOut"); box.textContent = "جاري الفحص…";
     const rows = await db.diagnose(ST.S.meta.month);
     let g = ST.GLITCH; try { g ||= JSON.parse(sessionStorage.getItem("hr-glitch") || "null"); } catch { /* storage blocked */ }
     if (g) rows.push(["أول تحميل كان ناقص", JSON.stringify(g).slice(0, 1500)]);
@@ -1510,7 +1512,7 @@ function actHint(form) {
 // one check-in; a client meeting also files a pending meeting for the manager
 async function checkIn(v) {
   if (ST.VIEW) { toast(db.READ_ONLY_MSG, true); return; }
-  const btn = $("#checkBtn"); btn.disabled = true; btn.textContent = "بحدد موقعك...";
+  const btn = $("#checkBtn"); btn.disabled = true; btn.textContent = "بحدد موقعك…";
   let pos = null;
   try { pos = await locate(); } catch (e) { if (!(await ask("مقدرتش أحدد موقعك", `${e.message}. تحب تسجل من غير موقع؟`, "سجل من غير موقع"))) { btn.disabled = false; btn.textContent = "سجل موقعي دلوقتي"; return; } }
   try {
@@ -1579,7 +1581,7 @@ async function login(v) {
   if (!/^\S+@\S+\.\S+$/.test(v.email.trim())) { err.textContent = "اكتب إيميل صحيح."; $("#loginForm [name=email]").focus(); return; }
   if (v.password.length < 8) { err.textContent = "الباسورد لازم يكون 8 حروف أو أكتر."; $("#loginForm [name=password]").focus(); return; }
   if (v.mode === "signup" && v.password !== v.password2) { err.textContent = "الباسورد والتأكيد مش زي بعض. اكتبهم تاني."; $("#loginForm [name=password2]").value = ""; $("#loginForm [name=password2]").focus(); return; }
-  btn.disabled = true; btn.textContent = "لحظة...";
+  btn.disabled = true; btn.textContent = "لحظة…";
   try {
     if (v.mode === "signup") { await db.signUp(v.email.trim(), v.password, v.name?.trim() || ""); }
     await db.signIn(v.email.trim(), v.password);
@@ -1603,20 +1605,23 @@ document.addEventListener("input", (ev) => {
 
 // header menu: theme, refresh, sign out
 function toggleMenu(force) {
-  const pop = $("#menuPop"), b = $("#menuBtn"), open = force ?? pop.hidden;
-  pop.hidden = !open; b.setAttribute("aria-expanded", String(open));
-  if (open) { syncTheme(); pop.querySelector("button")?.focus(); }
+  const pop = $("#menuPop"), b = $("#menuBtn"), open = force ?? b.getAttribute("aria-expanded") !== "true";
+  b.setAttribute("aria-expanded", String(open));
+  if (open) { pop.hidden = false; popMotion(pop, true); syncTheme(); pop.querySelector("button")?.focus(); }
+  else popMotion(pop, false, () => { pop.hidden = true; });
 }
-const closeMenu = () => { if (!$("#menuPop").hidden) toggleMenu(false); };
+const menuOpen = () => $("#menuBtn").getAttribute("aria-expanded") === "true";
+const closeMenu = () => { if (menuOpen()) toggleMenu(false); };
 function setTheme(t) {
   try { if (t === "auto") localStorage.removeItem("hr-theme"); else localStorage.setItem("hr-theme", t); } catch { /* storage blocked: applies for this visit only */ }
   if (t === "auto") delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
   syncTheme();
 }
 function syncTheme() { const cur = document.documentElement.dataset.theme || "auto"; document.querySelectorAll("[data-theme-set]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.themeSet === cur))); document.querySelectorAll("[data-lang-set]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.langSet === LANG))); }
-document.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && !$("#menuPop").hidden) { toggleMenu(false); $("#menuBtn").focus(); } });
+document.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && menuOpen()) { toggleMenu(false); $("#menuBtn").focus(); } });
 document.addEventListener("click", (ev) => { if (!ev.target.closest(".menu")) closeMenu(); });
-$("#moreSheet").addEventListener("click", (ev) => { if (ev.target === ev.currentTarget) ev.currentTarget.close(); });
+$("#moreSheet").addEventListener("click", (ev) => { if (ev.target === ev.currentTarget) sheetClose(ev.currentTarget); });
+$("#moreSheet").addEventListener("cancel", (ev) => { ev.preventDefault(); sheetClose(ev.currentTarget); });
 
 
 async function importFile(file) {

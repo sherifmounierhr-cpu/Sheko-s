@@ -1,5 +1,5 @@
 // Split from the old single app.js. State lives in state.js (ST); shared helpers live in core.js.
-import * as db from "../db.js?v=202612221116";
+import * as db from "../db.js?v=202612221123";
 import { ST } from "../state.js";
 import { ago, empName, esc, icon, nameOf, opts, staff, today } from "../core.js";
 import { STAGES, isOpen, leadAddForm, leads, nextBadge, ownerOptions, projName, salesOnly, sla, slaBadge, srcName, stagePill } from "./shared-crm-leads.js";
@@ -37,7 +37,7 @@ export function crm() {
       ${inbox.map((l) => `<div class="act lead"><div class="row"><b class="spacer">${esc(l.name)}</b><span class="pill p-warn">مستني ${ago(l.at)}</span></div>
         <div class="note">${[l.phone, projName(l.project), srcName(l.source), l.campaign].filter(Boolean).map(esc).join(" · ")}</div>${l.notes ? `<div class="note">${esc(l.notes)}</div>` : ""}
         <div class="row">${sug.map(({ e, s }) => `<button class="btn sm" data-assign="${l.id}" data-to="${esc(e.code)}">${esc(empName(e))}<small class="note"> ${s.present ? "حاضر · " : ""}${s.open} مفتوح${s.conv != null ? ` · ${s.conv}%` : ""}</small></button>`).join("")}
-          <select data-assignsel="${l.id}" aria-label="توزيع ${esc(l.name)}">${ownerOptions("", "حد تاني...")}</select>
+          <select data-assignsel="${l.id}" aria-label="توزيع ${esc(l.name)}">${ownerOptions("", "حد تاني…")}</select>
           <button class="btn ghost sm" data-leadclose="${l.id}">مكرر / مش مناسب</button></div></div>`).join("") || '<p class="note">مفيش ليدز مستنية. كل حاجة اتوزعت.</p>'}</div>
     ${leadAddForm(true)}
     <div class="card"><h2>${icon("list-details")}كل العملاء مع السيلز</h2>

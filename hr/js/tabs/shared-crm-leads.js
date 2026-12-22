@@ -1,6 +1,6 @@
 // Split from the old single app.js. State lives in state.js (ST); shared helpers live in core.js.
-import * as db from "../db.js?v=202612221116";
-import { LANG, LOCALE, setLang, startTranslation, tr, loadEnglish } from "../i18n.js?v=202612221116";
+import * as db from "../db.js?v=202612221123";
+import { LANG, LOCALE, setLang, startTranslation, tr, loadEnglish } from "../i18n.js?v=202612221123";
 import { ST } from "../state.js";
 import { SOURCES_CRM, cairoParts, empName, esc, hm, icon, nameOf, opts, posOf, staff, today } from "../core.js";
 import { empty, fmtDate, fold, manages } from "./common.js";
@@ -58,7 +58,7 @@ function leadLogForm(l) {
     <div><button class="btn primary" type="submit">حفظ</button> <button class="btn ghost" type="button" data-leadlog="${l.id}">إلغاء</button></div></form>`;
 }
 function leadTimeline(l) {
-  if (ST.LEAD_ACTS?.id !== l.id) return '<p class="note">جاري التحميل...</p>';
+  if (ST.LEAD_ACTS?.id !== l.id) return '<p class="note">جاري التحميل…</p>';
   const rs = (r) => RESULTS_CRM.find(([k]) => k === r)?.[1] || "", ks = (k) => KINDS_CRM.find(([x]) => x === k)?.[1] || (k === "assign" ? "توزيع" : "");
   return `<ol class="timeline">${ST.LEAD_ACTS.rows.map((a) => `<li><b>${esc([ks(a.kind), rs(a.result)].filter(Boolean).join(": ") || "")}</b>
     ${a.verified === false ? '<span class="pill p-warn">من غير تسجيل تواجد</span>' : a.verified ? '<span class="pill p-ok">متأكد بالتواجد</span>' : ""}
