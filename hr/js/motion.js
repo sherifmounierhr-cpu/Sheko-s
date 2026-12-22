@@ -43,3 +43,77 @@ export function pageIn(tab) {
   if (fills.length) gsap.from(fills, { scaleX: 0, duration: 0.9, delay: 0.25, stagger: 0.03, ease: "power3.out", clearProps: "transform" });
   if (els.length) gsap.from(els, { y: 24, autoAlpha: 0, filter: "blur(6px)", stagger: 0.06, duration: 0.6, ease: "power3.out", clearProps: "filter,transform,opacity,visibility" });
 }
+
+// ---- GSAP 3.15: open and close are two different feelings (easeReverse) ----
+// Every panel below opens with a soft ease and closes by reversing the same tween with a quicker ease.
+// If you change your mind halfway (close while it is still opening), GSAP reverses from where it stands: no jump.
+const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const TW = new WeakMap();
+
+// header menu (theme, language, refresh, sign out)
+export function popMotion(el, open, done) {
+  if (still()) { done?.(); return; }
+  let t = TW.get(el);
+  if (!t) {
+    t = gsap.fromTo(el, { autoAlpha: 0, y: -10, scale: 0.94 },
+      { autoAlpha: 1, y: 0, scale: 1, duration: 0.34, ease: "back.out(1.7)", easeReverse: "power2.in", paused: true, transformOrigin: "50% 0" });
+    TW.set(el, t);
+  }
+  t.eventCallback("onReverseComplete", open ? null : () => done?.());
+  if (open) t.timeScale(1).play(); else t.timeScale(1.6).reverse();
+}
+
+// bottom sheet (المزيد): rises softly, drops away fast
+export function sheetOpen(dlg) {
+  dlg.showModal();
+  if (still()) return;
+  let t = TW.get(dlg);
+  if (!t) {
+    t = gsap.fromTo(dlg, { yPercent: 100 }, { yPercent: 0, duration: 0.5, ease: "expo.out", easeReverse: "power3.in", paused: true });
+    TW.set(dlg, t);
+  }
+  t.eventCallback("onReverseComplete", null);
+  t.timeScale(1).play(0);
+}
+export function sheetClose(dlg) {
+  if (!dlg.open) return;
+  const t = TW.get(dlg);
+  if (still() || !t) { dlg.close(); return; }
+  t.eventCallback("onReverseComplete", () => dlg.close());
+  t.timeScale(1.5).reverse();
+}
+
+// confirm dialog: settles in with a small bounce
+export function dialogIn(dlg) {
+  if (still()) return;
+  gsap.fromTo(dlg, { autoAlpha: 0, scale: 0.92, y: 12 }, { autoAlpha: 1, scale: 1, y: 0, duration: 0.36, ease: "back.out(1.6)", clearProps: "all" });
+}
+
+// folds (details.fold): the body grows open and shuts quicker; a second tap halfway turns it around smoothly
+export function foldClick(ev) {
+  const sum = ev.target.closest("details.fold > summary");
+  if (!sum || still()) return;
+  const d = sum.parentElement, body = d.querySelector(":scope > .body");
+  if (!body) return;
+  ev.preventDefault();
+  let t = TW.get(d);
+  const closing = d.open && !(t && t.reversed() && t.isActive());
+  if (!closing) {
+    d.open = true;
+    if (t && t.isActive()) { t.eventCallback("onReverseComplete", null); t.timeScale(1).play(); return; }
+    t = gsap.fromTo(body, { height: 0, autoAlpha: 0, overflow: "hidden" },
+      { height: "auto", autoAlpha: 1, duration: 0.45, ease: "power3.out", easeReverse: "power2.in",
+        onComplete: () => gsap.set(body, { clearProps: "height,overflow" }) });
+    TW.set(d, t);
+    return;
+  }
+  if (!t) {
+    t = gsap.fromTo(body, { height: 0, autoAlpha: 0, overflow: "hidden" },
+      { height: "auto", autoAlpha: 1, duration: 0.45, ease: "power3.out", easeReverse: "power2.in", immediateRender: false });
+    t.progress(1);
+    TW.set(d, t);
+  }
+  gsap.set(body, { overflow: "hidden" });
+  t.eventCallback("onReverseComplete", () => { d.open = false; gsap.set(body, { clearProps: "all" }); TW.delete(d); });
+  t.timeScale(1.4).reverse();
+}

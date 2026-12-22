@@ -1,6 +1,6 @@
 // Split from the old single app.js. State lives in state.js (ST); shared helpers live in core.js.
-import * as db from "../db.js?v=202612211424";
-import { DAYS, toMin, dur, monthDays, createEngine, readExport } from "../engine.js?v=202612211424";
+import * as db from "../db.js?v=202612221011";
+import { DAYS, toMin, dur, monthDays, createEngine, readExport } from "../engine.js?v=202612221011";
 import { ST } from "../state.js";
 import { checkKind, empty, fmtDate, mapLink, officeTag, pill, thread } from "./common.js";
 import { icon, canDecideMeet, empName, esc, nameOf, nowHM, nowMin, staff, to12 } from "../core.js";
@@ -28,7 +28,7 @@ function breakBoard() {
     </tbody></table></div></div>`;
 }
 export function live() {
-  if (!ST.LIVE) return '<p class="note">جاري التحميل...</p>';
+  if (!ST.LIVE) return '<p class="note">جاري التحميل…</p>';
   const now = toMin(nowHM()), lm = ST.LIVE.meetings.map(liveMeet);
   const rows = staff().filter((e) => e.code !== ST.ME.code || ST.R.admin).map((e) => {
     const last = ST.LIVE.checkins.find((c) => c.code === e.code);

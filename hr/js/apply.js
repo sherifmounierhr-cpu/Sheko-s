@@ -1,9 +1,9 @@
 // Public job application: no account. Talks to the database as the Data API's
 // anonymous role, which can only read open positions and call hr_apply().
-import { createClient, SupabaseAuthAdapter } from "./vendor/neon.js?v=202612211424";
-import { NEON_AUTH_URL, NEON_DATA_API_URL, APPLY_GATE_URL, TURNSTILE_SITE_KEY } from "./config.js?v=202612211424";
-import "./datefix.js?v=202612211424";
-import { SECTIONS } from "./applyForm.js?v=202612211424";
+import { createClient, SupabaseAuthAdapter } from "./vendor/neon.js?v=202612221011";
+import { NEON_AUTH_URL, NEON_DATA_API_URL, APPLY_GATE_URL, TURNSTILE_SITE_KEY } from "./config.js?v=202612221011";
+import "./datefix.js?v=202612221011";
+import { SECTIONS } from "./applyForm.js?v=202612221011";
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -132,14 +132,14 @@ function resetCaptcha() { tsToken = ""; try { if (tsId != null) window.turnstile
 function fileB64(f) { return new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1] || ""); r.onerror = no; r.readAsDataURL(f); }); }
 
 async function submit() {
-  const btn = $("#next"); btn.disabled = true; btn.textContent = "بنبعت...";
+  const btn = $("#next"); btn.disabled = true; btn.textContent = "بنبعت…";
   const answers = Object.fromEntries(Object.entries(data).filter(([k, v]) => k !== "cv" && v !== "" && v != null));
   try {
     let ref, cvMsg = "";
     const cvFail = "الطلب اتبعت، بس الـ CV ماترفعش. ابعته لنا على واتساب ومعاه رقم الطلب.";
     if (APPLY_GATE_URL) {
       if (!tsToken) { $("#formErr").textContent = "استنى علامة التحقق تخلص وبعدين ابعت."; btn.disabled = false; btn.textContent = "ابعت الطلب"; return; }
-      if (cvFile) btn.textContent = "بنبعت الطلب والـ CV...";
+      if (cvFile) btn.textContent = "بنبعت الطلب والـ CV…";
       const body = { answers, token: tsToken };
       if (cvFile) body.cv = { name: cvFile.name, mime: cvType(cvFile), b64: await fileB64(cvFile) };
       const res = await fetch(APPLY_GATE_URL, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
@@ -152,7 +152,7 @@ async function submit() {
       if (r.error) throw r.error;
       ref = r.data;
       if (cvFile) {
-        btn.textContent = "بنرفع الـ CV...";
+        btn.textContent = "بنرفع الـ CV…";
         try {
           const up = await client.rpc("hr_apply_cv", { p_ref: ref, p_mobile: data.mobile, p_name: cvFile.name, p_mime: cvType(cvFile), p_b64: await fileB64(cvFile) });
           if (up.error) throw up.error;
@@ -213,7 +213,7 @@ $("#applyForm").addEventListener("submit", (ev) => {
 // address skips that cache, so every file comes from the new build.
 function newBuild(v) { const u = new URL(location.href); u.searchParams.set("v", v); location.replace(u.href); }
 if (new URLSearchParams(location.search).has("v")) { const u = new URL(location.href); u.searchParams.delete("v"); history.replaceState(null, "", u.pathname + u.search + u.hash); }
-const BUILD = "202612211424";
+const BUILD = "202612221011";
 async function boot() {
   try {
     const { v } = await (await fetch("version.json", { cache: "no-store" })).json();
