@@ -2137,4 +2137,6 @@ export const EN = {
   "حساب جديد بإيميل تاني": "A new account with another email",
   "صلاحية العمولات لازم يرجّعها مسؤول العمولات بنفسه.": "The commissions permission must be restored by the commissions owner.",
   "الكود الجديد جاهز في أول (دخول الموظفين)": "The new code is ready at the top of (Employee sign-in)",
+  "ملاحظة (للقراءة بس)": "Note (read only)",
+  "موظف جديد": "New employee",
 };

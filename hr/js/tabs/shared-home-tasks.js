@@ -1,5 +1,5 @@
 // Split from the old single app.js. State lives in state.js (ST); shared helpers live in core.js.
-import { DAYS, toMin, dur, monthDays, createEngine, readExport } from "../engine.js?v=202612221208";
+import { DAYS, toMin, dur, monthDays, createEngine, readExport } from "../engine.js?v=202612221252";
 import { ST } from "../state.js";
 import { addDays, esc, icon, nameOf, opts, today } from "../core.js";
 import { fmtDate, fmtTs, manages } from "./common.js";

@@ -1,5 +1,5 @@
 // Split from the old single app.js. State lives in state.js (ST); shared helpers live in core.js.
-import { DAYS, toMin, dur, monthDays, createEngine, readExport } from "../engine.js?v=202612221208";
+import { DAYS, toMin, dur, monthDays, createEngine, readExport } from "../engine.js?v=202612221252";
 import { ST } from "../state.js";
 import { N0, esc, icon, opts, today } from "../core.js";
 import { empOpts, fmtDate, has } from "./common.js";
@@ -17,7 +17,7 @@ export function emp() {
   return `<div class="row"><label class="row field-inline">عرض <select id="empFilter">${opts([["nameless", "بدون اسم"], ["exempt", "مرفوع عنهم البصمة"], ["noteam", "بدون فريق"], ["freelance", "فريلانس"], ["left", "سابوا الشغل"]], ST.empFilter, "كل الموظفين")}</select></label>
   <p class="note">أي تعديل بيتحفظ على طول. الفرق ومديرينها بتتعدل من (الإعدادات والفرق).</p></div>
   <div class="card" id="empSheet"><h2>${icon("list-details")}شيت الموظفين (Excel)</h2>
-    <p class="note">نزّل الشيت، عدّل فيه كل اللي إنت عايزه مرة واحدة، وارفعه تاني. الأسماء الإنجليزي اللي فاضية بتتملي بترجمة مقترحة تعدلها زي ما تحب. الأكواد الجديدة بتتضاف من الفورم تحت.</p>
+    <p class="note">نزّل الشيت، عدّل فيه كل اللي إنت عايزه مرة واحدة، وارفعه تاني. الأسماء الإنجليزي اللي فاضية بتتملي بترجمة مقترحة تعدلها زي ما تحب. بيتضاف فيه رقم الموبايل (للي ليه صلاحية بيانات الموظفين)، وفي آخره أكواد البصمة اللي بصمت يومين أو أكتر من غير بيانات: اكتب اسمها وكمّل باقي البيانات وارفع، فتتضاف موظفين جدد.</p>
     <div class="row"><button class="btn" type="button" id="empExport">${icon("download")}تنزيل الشيت</button>
       <label class="btn" for="empImpFile">${icon("upload")}رفع شيت معدّل</label><input type="file" id="empImpFile" accept=".xlsx,.csv" hidden>
       <button class="btn" type="button" id="empFillEn">${icon("language")}ملّي الأسماء الإنجليزي الناقصة (${ST.S.employees.filter((e) => !e.nameEnRaw && e.nameAr?.trim()).length})</button></div>
@@ -63,7 +63,7 @@ export function emp() {
 function empImport() {
   const x = ST.EMP_IMP; if (!x) return "";
   if (x.busy) return `<p class="note">بقرا ${esc(x.name)}...</p>`;
-  const sum = `${x.changes.length} موظف هيتعدّلوا، ${x.same} من غير تغيير`;
+  const added = x.changes.filter((c) => c.add).length, sum = `${x.changes.length - added} موظف هيتعدّلوا${added ? `، و${added} موظف جديد هيتضافوا` : ""}، ${x.same} من غير تغيير${x.skipped ? `، و${x.skipped} كود جديد من غير اسم اتسابوا` : ""}`;
   return `<div class="card sunk"><h3>${esc(x.name)}</h3><p class="note">${sum}${x.errors.length ? `، و${x.errors.length} غلطة لازم تتصلح الأول` : ""}.</p>
     ${x.errors.length ? `<ul class="errs">${x.errors.slice(0, 30).map((er) => `<li>صف ${er.row}: ${esc(er.msg)}</li>`).join("")}</ul>` : ""}
     ${x.changes.length ? `<div class="tbl"><table><thead><tr><th>الكود</th><th>الموظف</th><th>التغيير</th></tr></thead><tbody>${x.changes.slice(0, 60).map((c) => `<tr><td>${esc(c.code)}</td><td>${esc(c.who)}</td><td>${c.diffs.map(([l, a, b]) => `${esc(l)}: ${esc(a)} ← <b>${esc(b)}</b>`).join("<br>")}</td></tr>`).join("")}</tbody></table></div>${x.changes.length > 60 ? `<p class="note">ومعاهم ${x.changes.length - 60} تانيين.</p>` : ""}` : ""}

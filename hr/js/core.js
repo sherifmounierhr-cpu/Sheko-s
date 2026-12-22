@@ -1,16 +1,16 @@
-import * as db from "./db.js?v=202612221208";
-import { DAYS, toMin, dur, monthDays, createEngine, readExport } from "./engine.js?v=202612221208";
-import { SECTIONS, CRITERIA } from "./applyForm.js?v=202612221208";
-import { LANG, LOCALE, setLang, startTranslation, tr, loadEnglish } from "./i18n.js?v=202612221208";
-import { readSheets } from "./xlsx.js?v=202612221208";
+import * as db from "./db.js?v=202612221252";
+import { DAYS, toMin, dur, monthDays, createEngine, readExport } from "./engine.js?v=202612221252";
+import { SECTIONS, CRITERIA } from "./applyForm.js?v=202612221252";
+import { LANG, LOCALE, setLang, startTranslation, tr, loadEnglish } from "./i18n.js?v=202612221252";
+import { readSheets } from "./xlsx.js?v=202612221252";
 import { exportEmployees, readEmployeeSheet } from "./empsheet.js";
 import { toEnglish } from "./names.js";
-import * as P from "./punch.js?v=202612221208";
-import { shrink } from "./photo.js?v=202612221208";
-import { prayerTimes, PRAYER_NAMES } from "./prayer.js?v=202612221208";
-import { dueAlerts, prayersOn, placeOf } from "./alerts.js?v=202612221208";
-import { pushState, enablePush, disablePush, testPush, resyncPush } from "./push.js?v=202612221208";
-import { scopeAs, scopeEval, scopeTodos, scopeLive, scopeCrm, decidesFor, bossesOf } from "./viewas.js?v=202612221208";
+import * as P from "./punch.js?v=202612221252";
+import { shrink } from "./photo.js?v=202612221252";
+import { prayerTimes, PRAYER_NAMES } from "./prayer.js?v=202612221252";
+import { dueAlerts, prayersOn, placeOf } from "./alerts.js?v=202612221252";
+import { pushState, enablePush, disablePush, testPush, resyncPush } from "./push.js?v=202612221252";
+import { scopeAs, scopeEval, scopeTodos, scopeLive, scopeCrm, decidesFor, bossesOf } from "./viewas.js?v=202612221252";
 import { ST } from "./state.js";
 import { loginIntro, slidePill, pageIn, popMotion, sheetOpen, sheetClose, dialogIn, foldClick, wireHands } from "./motion.js";
 
@@ -126,7 +126,7 @@ function errMsg(e) { const m0 = String(e?.message || e); for (const [re, txt] of
 // ---------------------------------------------------------------- boot / auth
 // GitHub Pages lets browsers keep the page for up to 10 minutes. If a newer
 // build is out, reload once so nobody has to press Ctrl+Shift+R.
-const BUILD = "202612221208";
+const BUILD = "202612221252";
 // A plain reload can come back from the browser's cache (GitHub Pages lets it keep
 // pages for 10 minutes), still on the old build. Asking for the page under a new
 // address skips that cache, so every file comes from the new build.
@@ -358,34 +358,34 @@ export function render() {
 // VIEWS maps a tab key to its file and function; TABV keeps the functions already loaded.
 const TABV = {}, MODP = {};
 const VIEWS = {
-  empdata: { load: () => import("./tabs/empdata.js?v=202612221208"), fn: "empdata" },
-  com: { load: () => import("./tabs/com.js?v=202612221208"), fn: "com" },
-  mycom: { load: () => import("./tabs/mycom.js?v=202612221208"), fn: "mycom" },
-  leads: { load: () => import("./tabs/shared-crm-leads.js?v=202612221208"), fn: "leads" },
-  crm: { load: () => import("./tabs/crm.js?v=202612221208"), fn: "crm" },
-  org: { load: () => import("./tabs/org.js?v=202612221208"), fn: "org" },
-  tasks: { load: () => import("./tabs/tasks.js?v=202612221208"), fn: "tasks" },
-  reports: { load: () => import("./tabs/reports.js?v=202612221208"), fn: "reports" },
-  home: { load: () => import("./tabs/home.js?v=202612221208"), fn: "home" },
-  inbox: { load: () => import("./tabs/inbox.js?v=202612221208"), fn: "inbox" },
-  field: { load: () => import("./tabs/field.js?v=202612221208"), fn: "field" },
-  live: { load: () => import("./tabs/live.js?v=202612221208"), fn: "live" },
-  actions: { load: () => import("./tabs/actions.js?v=202612221208"), fn: "actions" },
-  dash: { load: () => import("./tabs/dash.js?v=202612221208"), fn: "dash" },
-  mine: { load: () => import("./tabs/mine.js?v=202612221208"), fn: "mine" },
-  train: { load: () => import("./tabs/train.js?v=202612221208"), fn: "train" },
-  requests: { load: () => import("./tabs/requests.js?v=202612221208"), fn: "requests" },
-  daily: { load: () => import("./tabs/daily.js?v=202612221208"), fn: "daily" },
-  meet: { load: () => import("./tabs/meet.js?v=202612221208"), fn: "meet" },
-  weekly: { load: () => import("./tabs/weekly.js?v=202612221208"), fn: "weekly" },
-  recruit: { load: () => import("./tabs/recruit.js?v=202612221208"), fn: "recruit" },
-  upload: { load: () => import("./tabs/upload.js?v=202612221208"), fn: "upload" },
-  sum: { load: () => import("./tabs/sum.js?v=202612221208"), fn: "sum" },
-  trainees: { load: () => import("./tabs/trainees.js?v=202612221208"), fn: "trainees" },
-  pay: { load: () => import("./tabs/pay.js?v=202612221208"), fn: "pay" },
-  emp: { load: () => import("./tabs/emp.js?v=202612221208"), fn: "emp" },
-  content: { load: () => import("./tabs/content.js?v=202612221208"), fn: "content" },
-  set: { load: () => import("./tabs/settings.js?v=202612221208"), fn: "settings" },
+  empdata: { load: () => import("./tabs/empdata.js?v=202612221252"), fn: "empdata" },
+  com: { load: () => import("./tabs/com.js?v=202612221252"), fn: "com" },
+  mycom: { load: () => import("./tabs/mycom.js?v=202612221252"), fn: "mycom" },
+  leads: { load: () => import("./tabs/shared-crm-leads.js?v=202612221252"), fn: "leads" },
+  crm: { load: () => import("./tabs/crm.js?v=202612221252"), fn: "crm" },
+  org: { load: () => import("./tabs/org.js?v=202612221252"), fn: "org" },
+  tasks: { load: () => import("./tabs/tasks.js?v=202612221252"), fn: "tasks" },
+  reports: { load: () => import("./tabs/reports.js?v=202612221252"), fn: "reports" },
+  home: { load: () => import("./tabs/home.js?v=202612221252"), fn: "home" },
+  inbox: { load: () => import("./tabs/inbox.js?v=202612221252"), fn: "inbox" },
+  field: { load: () => import("./tabs/field.js?v=202612221252"), fn: "field" },
+  live: { load: () => import("./tabs/live.js?v=202612221252"), fn: "live" },
+  actions: { load: () => import("./tabs/actions.js?v=202612221252"), fn: "actions" },
+  dash: { load: () => import("./tabs/dash.js?v=202612221252"), fn: "dash" },
+  mine: { load: () => import("./tabs/mine.js?v=202612221252"), fn: "mine" },
+  train: { load: () => import("./tabs/train.js?v=202612221252"), fn: "train" },
+  requests: { load: () => import("./tabs/requests.js?v=202612221252"), fn: "requests" },
+  daily: { load: () => import("./tabs/daily.js?v=202612221252"), fn: "daily" },
+  meet: { load: () => import("./tabs/meet.js?v=202612221252"), fn: "meet" },
+  weekly: { load: () => import("./tabs/weekly.js?v=202612221252"), fn: "weekly" },
+  recruit: { load: () => import("./tabs/recruit.js?v=202612221252"), fn: "recruit" },
+  upload: { load: () => import("./tabs/upload.js?v=202612221252"), fn: "upload" },
+  sum: { load: () => import("./tabs/sum.js?v=202612221252"), fn: "sum" },
+  trainees: { load: () => import("./tabs/trainees.js?v=202612221252"), fn: "trainees" },
+  pay: { load: () => import("./tabs/pay.js?v=202612221252"), fn: "pay" },
+  emp: { load: () => import("./tabs/emp.js?v=202612221252"), fn: "emp" },
+  content: { load: () => import("./tabs/content.js?v=202612221252"), fn: "content" },
+  set: { load: () => import("./tabs/settings.js?v=202612221252"), fn: "settings" },
 };
 const viewMod = (t) => (MODP[t] ||= VIEWS[t].load());
 function loadTab(t) {
@@ -1153,7 +1153,14 @@ document.addEventListener("click", async (ev) => {
   if (t.id === "exportSum") { saveCsv(`ملخص-الحضور-${ym}.csv`, [["الكود", "الاسم", "أيام العمل", "حضور", "غياب", "إجازات", "مرات التأخير", "دقائق التأخير", "انصراف مبكر", "بصمة ناقصة", "ساعات الأذونات", "اجتماعات", "الالتزام %", "أيام الخصم"], ...staff().map((e) => { const s = ST.E.summary(e, ym); return [e.code, empName(e), s.req, s.pres, s.abs, s.lv, s.latec, s.latem, s.earlyc, s.miss, n2(s.permH), s.meetC, s.commit == null ? "" : Math.round(s.commit * 100), n2(s.ddays)]; })]); return; }
   if (t.id === "exportDaily") { const e = empBy(ST.dailyEmp), s = ST.E.summary(e, ym); saveCsv(`حضور-${e.code}-${ym}.csv`, [["التاريخ", "اليوم", "أول بصمة", "آخر بصمة", "تأخير", "انصراف مبكر", "الحالة", "الخصم"], ...s.rows.map((r) => [r.d, DAYS[r.w], fmtMin(r.pin), fmtMin(r.pout), r.nlate ?? "", r.nearly ?? "", r.status, r.fin])]); return; }
   if (t.id === "exportPay") { saveCsv(`مرتبات-${ym}.csv`, [["الكود", "الاسم", "الاسم بالكامل", "الوظيفة", "الراتب", "عمولات", "مردودات", "منح النظام", "الاستحقاقات", "أيام الخصم", "خصم التأخير", "إدارية", "خصم أيام", "لائحة", "سلف", "جزاءات النظام", "الاستقطاعات", "الصافي", "طريقة الصرف", "رقم الحساب", "ملاحظة"], ...payRows(ym).map((r) => [r.e.code, empName(r.e), r.e.fullName, r.e.job, r.sal, N0(r.p.commission), N0(r.p.ret), Math.round(r.bonus), Math.round(r.earn), n2(r.days), Math.round(r.late), N0(r.p.adminDed), N0(r.p.daysDed), N0(r.p.regDed), N0(r.p.advance), Math.round(r.pen), Math.round(r.ded), r.rnd, r.method === "bank" ? "بنك" : "نقدي", r.e.account, r.p.note || ""])]); return; }
-  if (t.id === "empExport") { const a = document.createElement("a"); a.href = URL.createObjectURL(exportEmployees(ST.S)); a.download = `الموظفين-${today()}.xlsx`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); return; }
+  if (t.id === "empExport") {
+    const docs = ST.R.admin || ST.R.emp_docs;
+    const [phones, unk] = docs ? await Promise.all([db.profilesPhones().catch(() => ({})), db.unknownPunches().catch(() => [])]) : [{}, []];
+    const { blob, fresh } = exportEmployees(ST.S, { phones, unknown: unk });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `الموظفين-${today()}.xlsx`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    if (fresh) toast(`في الشيت ${fresh} كود جديد من الجهاز في آخر الصفحات. اكتب أسماءهم وارفع الشيت`);
+    return;
+  }
   if (t.id === "empFillEn") {
     const todo = ST.S.employees.filter((e) => !e.nameEnRaw && e.nameAr?.trim());
     if (!todo.length) { toast("كل الأسماء ليها إنجليزي"); return; }
@@ -1165,9 +1172,16 @@ document.addEventListener("click", async (ev) => {
     const x = ST.EMP_IMP; if (!x?.changes?.length || x.errors.length) return;
     act(async () => {
       let done = 0;
-      for (const c of x.changes) { await db.updateEmployeeRow(c.code, c.fields); done++; }
+      for (const c of x.changes) {
+        const f = c.fields;
+        if (c.add) await db.addEmployee(c.code, f.name, f.teamId, { nameEn: f.nameEn, job: f.job, hireDate: f.hireDate, experience: f.experience });
+        const rest = { ...f }; if (c.add) for (const k of ["name", "teamId", "nameEn", "job", "hireDate", "experience"]) delete rest[k];
+        await db.updateEmployeeRow(c.code, rest);
+        if (f.phone) await db.profileAdminSave(c.code, { phone: f.phone });
+        done++;
+      }
       ST.EMP_IMP = null;
-    }, `اتطبقت التعديلات على ${x.changes.length} موظف`);
+    }, `اتطبقت التعديلات على ${x.changes.length} موظف${x.changes.some((c) => c.add) ? `، منهم ${x.changes.filter((c) => c.add).length} جديد` : ""}`);
     return;
   }
   if (t.id === "exportBank") { const b = payRows(ym).filter((r) => r.method === "bank" && r.rnd > 0); saveCsv(`تحويل-بنكي-${ym}.csv`, [["م", "الاسم", "رقم الحساب", "المبلغ"], ...b.map((r, i) => [i + 1, r.e.fullName || empName(r.e), r.e.account, r.rnd]), ["", "الإجمالي", "", b.reduce((a, r) => a + r.rnd, 0)]]); return; }
@@ -1182,7 +1196,7 @@ document.addEventListener("change", async (ev) => {
   if (t.id === "empImpFile") {
     const f = t.files[0]; t.value = ""; if (!f) return;
     ST.EMP_IMP = { name: f.name, busy: true }; render();
-    try { ST.EMP_IMP = await readEmployeeSheet(f, ST.S); } catch (e) { ST.EMP_IMP = null; toast(/no code/.test(e.message) ? "مش لاقي عمود (كود البصمة) في الشيت. نزّل الشيت من هنا وعدّل عليه." : /not a zip|bad zip|unsupported/.test(e.message) ? "الملف مش Excel (xlsx) ولا CSV سليم." : errMsg(e), true); }
+    try { ST.EMP_IMP = await readEmployeeSheet(f, ST.S, (ST.R.admin || ST.R.emp_docs) ? await db.profilesPhones().catch(() => ({})) : {}); } catch (e) { ST.EMP_IMP = null; toast(/no code/.test(e.message) ? "مش لاقي عمود (كود البصمة) في الشيت. نزّل الشيت من هنا وعدّل عليه." : /not a zip|bad zip|unsupported/.test(e.message) ? "الملف مش Excel (xlsx) ولا CSV سليم." : errMsg(e), true); }
     render(); return;
   }
   if (t.id === "comImpFile") { const f = t.files[0]; t.value = ""; if (f) await comImportFile(f); return; }
