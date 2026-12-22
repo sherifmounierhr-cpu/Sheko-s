@@ -1,11 +1,12 @@
 // Split from the old single app.js. State lives in state.js (ST); shared helpers live in core.js.
-import * as db from "../db.js?v=202612221307";
-import { DAYS, toMin, dur, monthDays, createEngine, readExport } from "../engine.js?v=202612221307";
-import { LANG, LOCALE, setLang, startTranslation, tr, loadEnglish } from "../i18n.js?v=202612221307";
-import { prayerTimes, PRAYER_NAMES } from "../prayer.js?v=202612221307";
+import * as db from "../db.js?v=202612221331";
+import { DAYS, toMin, dur, monthDays, createEngine, readExport } from "../engine.js?v=202612221331";
+import { LANG, LOCALE, setLang, startTranslation, tr, loadEnglish } from "../i18n.js?v=202612221331";
+import { prayerTimes, PRAYER_NAMES } from "../prayer.js?v=202612221331";
 import { ST } from "../state.js";
 import { N0, TABS, bdayKey, breakActive, brkStateText, canDecide, canDecideMeet, empBy, empName, entryOf, esc, fmtMin, icon, n2, nowMin, prayStateText, prayerActive, prayersToday, quizOf, stepText, thisFriday, to12, today } from "../core.js";
 import { actValue, checkKind, empty, evalScope, fmtDate, fmtTs, fold, has, kindPill, membersOf, money, myEvalCard, myPlan, planStats, respOf, thread } from "./common.js";
+import { isOwner, ownerHome } from "./owner.js";
 import { isLate, sortTodo, todoForm, todoList, todoMine } from "./shared-home-tasks.js";
 
 const WANT_PUNCH = new URLSearchParams(location.search).has("punch");
@@ -84,6 +85,7 @@ function profileCard() {
 }
 const hMoney = (v) => (ST.SHOW_PAY ? money(v) : '<span class="hidden-amt" aria-label="مخفي">•••••</span>');
 export function home(ym) {
+  if (isOwner()) return ownerHome(ym, bdayCard());
   const e = empBy(ST.ME.code);
   if (!e) return ST.R.admin
     ? `${empty("alert-triangle", `حسابك مربوط بالكود ${esc(ST.ME.code)} ومفيش موظف بالكود ده`, "اختار الكود الصح لحسابك من (الإعدادات والفرق) في جدول المستخدمين.")}<div class="row" style="justify-content:center"><button class="btn primary" data-go="set">افتح الإعدادات</button></div>`
