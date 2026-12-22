@@ -91,7 +91,7 @@ export function pageIn(tab) {
     ScrollTrigger.batch(cards, { start: "top 94%", once: true,
       onEnter: (b) => gsap.to(b, { y: 0, autoAlpha: 1, duration: 0.65, stagger: 0.08, ease: "power3.out", clearProps: "transform,opacity,visibility" }) });
     // never leave a card hidden if the page changes size under it
-    gsap.delayedCall(4, () => cards.forEach((c) => { if (c.isConnected && gsap.getProperty(c, "autoAlpha") === 0 && c.getBoundingClientRect().top < innerHeight) gsap.to(c, { y: 0, autoAlpha: 1, duration: 0.4, clearProps: "transform,opacity,visibility" }); }));
+    gsap.delayedCall(4, () => cards.forEach((c) => { if (c.isConnected && Number(gsap.getProperty(c, "opacity")) === 0 && c.getBoundingClientRect().top < innerHeight) gsap.to(c, { y: 0, autoAlpha: 1, duration: 0.4, clearProps: "transform,opacity,visibility" }); }));
   }
   const fills = [...main.querySelectorAll(".track i, .cbar .fill")].filter((f) => f.offsetParent);
   if (fills.length) ScrollTrigger.batch(fills, { start: "top 96%", once: true,
