@@ -1,18 +1,18 @@
-import * as db from "./db.js?v=202612221011";
-import { DAYS, toMin, dur, monthDays, createEngine, readExport } from "./engine.js?v=202612221011";
-import { SECTIONS, CRITERIA } from "./applyForm.js?v=202612221011";
-import { LANG, LOCALE, setLang, startTranslation, tr, loadEnglish } from "./i18n.js?v=202612221011";
-import { readSheets } from "./xlsx.js?v=202612221011";
+import * as db from "./db.js?v=202612221026";
+import { DAYS, toMin, dur, monthDays, createEngine, readExport } from "./engine.js?v=202612221026";
+import { SECTIONS, CRITERIA } from "./applyForm.js?v=202612221026";
+import { LANG, LOCALE, setLang, startTranslation, tr, loadEnglish } from "./i18n.js?v=202612221026";
+import { readSheets } from "./xlsx.js?v=202612221026";
 import { exportEmployees, readEmployeeSheet } from "./empsheet.js";
 import { toEnglish } from "./names.js";
-import * as P from "./punch.js?v=202612221011";
-import { shrink } from "./photo.js?v=202612221011";
-import { prayerTimes, PRAYER_NAMES } from "./prayer.js?v=202612221011";
-import { dueAlerts, prayersOn, placeOf } from "./alerts.js?v=202612221011";
-import { pushState, enablePush, disablePush, testPush, resyncPush } from "./push.js?v=202612221011";
-import { scopeAs, scopeEval, scopeTodos, scopeLive, scopeCrm, decidesFor, bossesOf } from "./viewas.js?v=202612221011";
+import * as P from "./punch.js?v=202612221026";
+import { shrink } from "./photo.js?v=202612221026";
+import { prayerTimes, PRAYER_NAMES } from "./prayer.js?v=202612221026";
+import { dueAlerts, prayersOn, placeOf } from "./alerts.js?v=202612221026";
+import { pushState, enablePush, disablePush, testPush, resyncPush } from "./push.js?v=202612221026";
+import { scopeAs, scopeEval, scopeTodos, scopeLive, scopeCrm, decidesFor, bossesOf } from "./viewas.js?v=202612221026";
 import { ST } from "./state.js";
-import { loginIntro, slidePill, pageIn, popMotion, sheetOpen, sheetClose, dialogIn, foldClick } from "./motion.js";
+import { loginIntro, slidePill, pageIn, popMotion, sheetOpen, sheetClose, dialogIn, foldClick, wireHands } from "./motion.js";
 
 await loadEnglish();
 export const MEET_KINDS = ["اجتماع مع عميل خارج المكتب", "معاينة موقع مع عميل", "اجتماع مع عميل في المكتب", "مأمورية عمل", "معرض / إيفنت"];
@@ -126,7 +126,7 @@ function errMsg(e) { const m0 = String(e?.message || e); for (const [re, txt] of
 // ---------------------------------------------------------------- boot / auth
 // GitHub Pages lets browsers keep the page for up to 10 minutes. If a newer
 // build is out, reload once so nobody has to press Ctrl+Shift+R.
-const BUILD = "202612221011";
+const BUILD = "202612221026";
 // A plain reload can come back from the browser's cache (GitHub Pages lets it keep
 // pages for 10 minutes), still on the old build. Asking for the page under a new
 // address skips that cache, so every file comes from the new build.
@@ -357,34 +357,34 @@ export function render() {
 // VIEWS maps a tab key to its file and function; TABV keeps the functions already loaded.
 const TABV = {}, MODP = {};
 const VIEWS = {
-  empdata: { load: () => import("./tabs/empdata.js?v=202612221011"), fn: "empdata" },
-  com: { load: () => import("./tabs/com.js?v=202612221011"), fn: "com" },
-  mycom: { load: () => import("./tabs/mycom.js?v=202612221011"), fn: "mycom" },
-  leads: { load: () => import("./tabs/shared-crm-leads.js?v=202612221011"), fn: "leads" },
-  crm: { load: () => import("./tabs/crm.js?v=202612221011"), fn: "crm" },
-  org: { load: () => import("./tabs/org.js?v=202612221011"), fn: "org" },
-  tasks: { load: () => import("./tabs/tasks.js?v=202612221011"), fn: "tasks" },
-  reports: { load: () => import("./tabs/reports.js?v=202612221011"), fn: "reports" },
-  home: { load: () => import("./tabs/home.js?v=202612221011"), fn: "home" },
-  inbox: { load: () => import("./tabs/inbox.js?v=202612221011"), fn: "inbox" },
-  field: { load: () => import("./tabs/field.js?v=202612221011"), fn: "field" },
-  live: { load: () => import("./tabs/live.js?v=202612221011"), fn: "live" },
-  actions: { load: () => import("./tabs/actions.js?v=202612221011"), fn: "actions" },
-  dash: { load: () => import("./tabs/dash.js?v=202612221011"), fn: "dash" },
-  mine: { load: () => import("./tabs/mine.js?v=202612221011"), fn: "mine" },
-  train: { load: () => import("./tabs/train.js?v=202612221011"), fn: "train" },
-  requests: { load: () => import("./tabs/requests.js?v=202612221011"), fn: "requests" },
-  daily: { load: () => import("./tabs/daily.js?v=202612221011"), fn: "daily" },
-  meet: { load: () => import("./tabs/meet.js?v=202612221011"), fn: "meet" },
-  weekly: { load: () => import("./tabs/weekly.js?v=202612221011"), fn: "weekly" },
-  recruit: { load: () => import("./tabs/recruit.js?v=202612221011"), fn: "recruit" },
-  upload: { load: () => import("./tabs/upload.js?v=202612221011"), fn: "upload" },
-  sum: { load: () => import("./tabs/sum.js?v=202612221011"), fn: "sum" },
-  trainees: { load: () => import("./tabs/trainees.js?v=202612221011"), fn: "trainees" },
-  pay: { load: () => import("./tabs/pay.js?v=202612221011"), fn: "pay" },
-  emp: { load: () => import("./tabs/emp.js?v=202612221011"), fn: "emp" },
-  content: { load: () => import("./tabs/content.js?v=202612221011"), fn: "content" },
-  set: { load: () => import("./tabs/settings.js?v=202612221011"), fn: "settings" },
+  empdata: { load: () => import("./tabs/empdata.js?v=202612221026"), fn: "empdata" },
+  com: { load: () => import("./tabs/com.js?v=202612221026"), fn: "com" },
+  mycom: { load: () => import("./tabs/mycom.js?v=202612221026"), fn: "mycom" },
+  leads: { load: () => import("./tabs/shared-crm-leads.js?v=202612221026"), fn: "leads" },
+  crm: { load: () => import("./tabs/crm.js?v=202612221026"), fn: "crm" },
+  org: { load: () => import("./tabs/org.js?v=202612221026"), fn: "org" },
+  tasks: { load: () => import("./tabs/tasks.js?v=202612221026"), fn: "tasks" },
+  reports: { load: () => import("./tabs/reports.js?v=202612221026"), fn: "reports" },
+  home: { load: () => import("./tabs/home.js?v=202612221026"), fn: "home" },
+  inbox: { load: () => import("./tabs/inbox.js?v=202612221026"), fn: "inbox" },
+  field: { load: () => import("./tabs/field.js?v=202612221026"), fn: "field" },
+  live: { load: () => import("./tabs/live.js?v=202612221026"), fn: "live" },
+  actions: { load: () => import("./tabs/actions.js?v=202612221026"), fn: "actions" },
+  dash: { load: () => import("./tabs/dash.js?v=202612221026"), fn: "dash" },
+  mine: { load: () => import("./tabs/mine.js?v=202612221026"), fn: "mine" },
+  train: { load: () => import("./tabs/train.js?v=202612221026"), fn: "train" },
+  requests: { load: () => import("./tabs/requests.js?v=202612221026"), fn: "requests" },
+  daily: { load: () => import("./tabs/daily.js?v=202612221026"), fn: "daily" },
+  meet: { load: () => import("./tabs/meet.js?v=202612221026"), fn: "meet" },
+  weekly: { load: () => import("./tabs/weekly.js?v=202612221026"), fn: "weekly" },
+  recruit: { load: () => import("./tabs/recruit.js?v=202612221026"), fn: "recruit" },
+  upload: { load: () => import("./tabs/upload.js?v=202612221026"), fn: "upload" },
+  sum: { load: () => import("./tabs/sum.js?v=202612221026"), fn: "sum" },
+  trainees: { load: () => import("./tabs/trainees.js?v=202612221026"), fn: "trainees" },
+  pay: { load: () => import("./tabs/pay.js?v=202612221026"), fn: "pay" },
+  emp: { load: () => import("./tabs/emp.js?v=202612221026"), fn: "emp" },
+  content: { load: () => import("./tabs/content.js?v=202612221026"), fn: "content" },
+  set: { load: () => import("./tabs/settings.js?v=202612221026"), fn: "settings" },
 };
 const viewMod = (t) => (MODP[t] ||= VIEWS[t].load());
 function loadTab(t) {
@@ -418,6 +418,7 @@ const meetBadge = () => { const n = ST.S.meetings.filter((m) => m.rawStatus === 
 export const OPEN = new Map();
 document.addEventListener("toggle", (ev) => { const k = ev.target.dataset?.fold; if (k) OPEN.set(k, ev.target.open); }, true);
 document.addEventListener("click", foldClick);
+wireHands();
 const BRK_SEEN = new Set();
 const cairoHM = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Cairo", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 export const nowMin = (d = new Date()) => { const [h, m] = cairoHM.format(d).split(":").map(Number); return h * 60 + m; };
