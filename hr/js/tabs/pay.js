@@ -1,6 +1,6 @@
 // Split from the old single app.js. State lives in state.js (ST); shared helpers live in core.js.
 import { ST } from "../state.js";
-import { empName, esc, n2, noSalary, opts, payRows } from "../core.js";
+import { empName, esc, icon, n2, noSalary, opts, payRows } from "../core.js";
 import { fold, has, money } from "./common.js";
 
 export function pay(ym) {
@@ -15,6 +15,18 @@ export function pay(ym) {
   const T = (list, k) => list.reduce((a, r) => a + r[k], 0), pos = (list) => list.reduce((a, r) => a + Math.max(0, r.rnd), 0);
   const bank = all.filter((r) => r.method === "bank"), cash = all.filter((r) => r.method === "cash"), noAcc = bank.filter((r) => !r.e.account).length;
   const inp = (r, f, w = 80) => `<input type="number" step="any" style="width:${w}px" data-pay="${esc(r.e.code)}" data-f="${f}" value="${esc(has(r.p[f]) && (r.p[f] !== 0 || f === "approvedDays") ? r.p[f] : "")}" aria-label="${f}">`;
+  const tableOf = (list) => `<div class="tbl"><table><thead><tr><th>الكود</th><th>الاسم</th><th>الوظيفة</th><th>الراتب</th><th>سعر اليوم</th><th>عمولات</th><th>مردودات</th><th>الاستحقاقات</th><th>أيام الخصم المعتمدة</th><th>خصم التأخير</th><th>خصم مبلغ ثابت</th><th>خصومات إدارية</th><th>خصومات الأيام</th><th>تطبيق اللائحة</th><th>سلف</th><th>جزاءات / منح النظام</th><th>الاستقطاعات</th><th>الصافي</th><th>طريقة الصرف</th><th>رقم الحساب</th><th>ملاحظة</th></tr></thead><tbody>
+  ${list.map((r) => { const c = esc(r.e.code), diff = r.appr != null && Math.abs(r.appr - r.s.ddays) > 0.001; return `<tr><td>${c}</td><td>${esc(empName(r.e))}${r.leaveF < 1 ? `<div class="note">آخر يوم شغل ${esc(r.e.leftOn)}، مرتب بالنسبة</div>` : ""}</td><td>${esc(r.e.job)}</td>
+    <td><input type="number" style="width:90px" data-e="${c}" data-f="salary" value="${esc(r.sal || "")}"></td><td class="num">${n2(r.rate)}</td><td>${inp(r, "commission")}</td><td>${inp(r, "ret")}</td><td class="num"><b>${money(r.earn)}</b></td>
+    <td>${inp(r, "approvedDays", 70)}<div class="note">الحضور: ${n2(r.s.ddays)}${diff ? ' <span class="pill p-warn">مختلف</span>' : ""}</div></td>
+    <td class="num">${money(r.late)}</td><td>${inp(r, "lateAmt")}</td><td>${inp(r, "adminDed")}</td><td>${inp(r, "daysDed")}</td><td>${inp(r, "regDed")}</td><td>${inp(r, "advance")}</td>
+    <td class="num">${r.pen ? `<span class="pill p-bad">-${money(r.pen)}</span>` : ""}${r.bonus ? ` <span class="pill p-ok">+${money(r.bonus)}</span>` : ""}</td>
+    <td class="num"><b>${money(r.ded)}</b></td><td class="num"><b>${r.rnd < 0 ? `<span class="pill p-bad">${money(r.rnd)}</span>` : money(r.rnd)}</b></td>
+    <td><select data-e="${c}" data-f="pay">${opts([["bank", "بنك"], ["cash", "نقدي"]], r.method)}</select>${r.method === "bank" && !r.e.account ? '<div><span class="pill p-bad">مفيش رقم حساب</span></div>' : ""}</td>
+    <td><input type="text" dir="ltr" style="width:110px" data-e="${c}" data-f="account" value="${esc(r.e.account)}"></td>
+    <td><input type="text" class="plain" style="width:120px" data-pay="${c}" data-f="note" value="${esc(r.p.note || "")}"></td></tr>`; }).join("")}
+  <tr><th></th><th>الإجمالي (${list.length})</th><th></th><th>${money(T(list, "sal"))}</th><th></th><th></th><th></th><th>${money(T(list, "earn"))}</th><th>${n2(T(list, "days"))}</th><th>${money(T(list, "late"))}</th><th></th><th></th><th></th><th></th><th></th><th>${T(list, "pen") || T(list, "bonus") ? `-${money(T(list, "pen"))} / +${money(T(list, "bonus"))}` : ""}</th><th>${money(T(list, "ded"))}</th><th>${money(T(list, "rnd"))}</th><th></th><th></th><th></th></tr>
+  </tbody></table></div>`;
   return `
   <div class="kpis">
     <div class="kpi"><span>صافي الرواتب (بعد التقريب)</span><b>${money(pos(all))}</b></div>
@@ -28,18 +40,8 @@ export function pay(ym) {
   <div class="row"><label class="row field-inline">عرض <select id="payFilter">${opts([["bank", "تحويل بنكي"], ["cash", "نقدي"], ["noacc", "بنك من غير رقم حساب"], ["nosal", "من غير مرتب"], ["diff", "أيام الخصم مختلفة عن الحضور"]], ST.payFilter, "الكل")}</select></label>
     <span class="spacer"></span><button class="btn" id="exportPay">كشف المرتبات CSV</button><button class="btn" id="exportBank">ملف التحويل البنكي CSV</button><button class="btn" id="exportCash">كشف النقدي CSV</button></div>
   <p class="note">سعر اليوم = الراتب ÷ ${ST.E.st.workDays}. أيام الخصم المعتمدة من كشف المرتبات، ولو فاضية بتتحسب من الحضور. الصافي بيتقرب لأقرب 5 جنيه.</p>
-  <div class="tbl"><table><thead><tr><th>الكود</th><th>الاسم</th><th>الوظيفة</th><th>الراتب</th><th>سعر اليوم</th><th>عمولات</th><th>مردودات</th><th>الاستحقاقات</th><th>أيام الخصم المعتمدة</th><th>خصم التأخير</th><th>خصم مبلغ ثابت</th><th>خصومات إدارية</th><th>خصومات الأيام</th><th>تطبيق اللائحة</th><th>سلف</th><th>جزاءات / منح النظام</th><th>الاستقطاعات</th><th>الصافي</th><th>طريقة الصرف</th><th>رقم الحساب</th><th>ملاحظة</th></tr></thead><tbody>
-  ${rows.map((r) => { const c = esc(r.e.code), diff = r.appr != null && Math.abs(r.appr - r.s.ddays) > 0.001; return `<tr><td>${c}</td><td>${esc(empName(r.e))}${r.leaveF < 1 ? `<div class="note">آخر يوم شغل ${esc(r.e.leftOn)}، مرتب بالنسبة</div>` : ""}</td><td>${esc(r.e.job)}</td>
-    <td><input type="number" style="width:90px" data-e="${c}" data-f="salary" value="${esc(r.sal || "")}"></td><td class="num">${n2(r.rate)}</td><td>${inp(r, "commission")}</td><td>${inp(r, "ret")}</td><td class="num"><b>${money(r.earn)}</b></td>
-    <td>${inp(r, "approvedDays", 70)}<div class="note">الحضور: ${n2(r.s.ddays)}${diff ? ' <span class="pill p-warn">مختلف</span>' : ""}</div></td>
-    <td class="num">${money(r.late)}</td><td>${inp(r, "lateAmt")}</td><td>${inp(r, "adminDed")}</td><td>${inp(r, "daysDed")}</td><td>${inp(r, "regDed")}</td><td>${inp(r, "advance")}</td>
-    <td class="num">${r.pen ? `<span class="pill p-bad">-${money(r.pen)}</span>` : ""}${r.bonus ? ` <span class="pill p-ok">+${money(r.bonus)}</span>` : ""}</td>
-    <td class="num"><b>${money(r.ded)}</b></td><td class="num"><b>${r.rnd < 0 ? `<span class="pill p-bad">${money(r.rnd)}</span>` : money(r.rnd)}</b></td>
-    <td><select data-e="${c}" data-f="pay">${opts([["bank", "بنك"], ["cash", "نقدي"]], r.method)}</select>${r.method === "bank" && !r.e.account ? '<div><span class="pill p-bad">مفيش رقم حساب</span></div>' : ""}</td>
-    <td><input type="text" dir="ltr" style="width:110px" data-e="${c}" data-f="account" value="${esc(r.e.account)}"></td>
-    <td><input type="text" class="plain" style="width:120px" data-pay="${c}" data-f="note" value="${esc(r.p.note || "")}"></td></tr>`; }).join("")}
-  <tr><th></th><th>الإجمالي (${rows.length})</th><th></th><th>${money(T(rows, "sal"))}</th><th></th><th></th><th></th><th>${money(T(rows, "earn"))}</th><th>${n2(T(rows, "days"))}</th><th>${money(T(rows, "late"))}</th><th></th><th></th><th></th><th></th><th></th><th>${T(rows, "pen") || T(rows, "bonus") ? `-${money(T(rows, "pen"))} / +${money(T(rows, "bonus"))}` : ""}</th><th>${money(T(rows, "ded"))}</th><th>${money(T(rows, "rnd"))}</th><th></th><th></th><th></th></tr>
-  </tbody></table></div>
+  ${tableOf(rows.filter((r) => r.e.active !== false))}
+  ${rows.some((r) => r.e.active === false) ? `<div class="card"><h2>${icon("user")}تركوا العمل (${rows.filter((r) => r.e.active === false).length})</h2><p class="note">اللي اتفصلوا أو سابوا الشغل، وليهم مرتب في الشهر ده لحد آخر يوم شغل.</p>${tableOf(rows.filter((r) => r.e.active === false))}</div>` : ""}
   ${howCalc()}`;
 }
 
