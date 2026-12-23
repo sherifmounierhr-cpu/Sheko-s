@@ -1,7 +1,7 @@
 // Split from the old single app.js. State lives in state.js (ST); shared helpers live in core.js.
 import { ST } from "../state.js";
 import { empName, esc, n2, noSalary, opts, payRows } from "../core.js";
-import { has, money } from "./common.js";
+import { fold, has, money } from "./common.js";
 
 export function pay(ym) {
   const all = payRows(ym);
@@ -38,5 +38,25 @@ export function pay(ym) {
     <td><input type="text" dir="ltr" style="width:110px" data-e="${c}" data-f="account" value="${esc(r.e.account)}"></td>
     <td><input type="text" class="plain" style="width:120px" data-pay="${c}" data-f="note" value="${esc(r.p.note || "")}"></td></tr>`; }).join("")}
   <tr><th></th><th>الإجمالي (${rows.length})</th><th></th><th>${money(T(rows, "sal"))}</th><th></th><th></th><th></th><th>${money(T(rows, "earn"))}</th><th>${n2(T(rows, "days"))}</th><th>${money(T(rows, "late"))}</th><th></th><th></th><th></th><th></th><th></th><th>${T(rows, "pen") || T(rows, "bonus") ? `-${money(T(rows, "pen"))} / +${money(T(rows, "bonus"))}` : ""}</th><th>${money(T(rows, "ded"))}</th><th>${money(T(rows, "rnd"))}</th><th></th><th></th><th></th></tr>
-  </tbody></table></div>`;
+  </tbody></table></div>
+  ${howCalc()}`;
+}
+
+// how the net pay is worked out, written from the live settings so the text always matches the numbers
+function howCalc() {
+  const st = ST.E.st, tiers = (t) => t.filter((x) => x[1] > 0).map(([m, d]) => `من ${m} دقيقة: خصم ${n2(d)} يوم`).join("، ") || "مفيش";
+  const rows = [
+    ["سعر اليوم", `الراتب ÷ ${n2(st.workDays)} يوم (الرقم ده من الإعدادات، مش عدد أيام الشهر الفعلي).`],
+    ["الاستحقاقات", "الراتب + العمولات + المردودات + المنح اللي اعتمدها المدير في (الجزاءات والمنح)."],
+    ["أيام الخصم من الحضور", `بتتجمع يوم بيوم من البصمة: تأخير الحضور (${tiers(st.lateTiers)})، والانصراف المبكر (${tiers(st.earlyTiers)})، وبصمة ناقصة (${n2(st.missDed)} يوم)، وغياب بدون إذن أو إجازة (${n2(st.absDed)} يوم).`],
+    ["الأذونات والمهام", `بتتخصم من التأخير والانصراف قبل ما يتحسب خصم. كل موظف ليه ${n2(st.permAllowH)} ساعة إذن في الشهر، وبعدها بيتحسب خصم. ووقت الاجتماع الخارجي المعتمد بيتحسب كأنه حضور.`],
+    ["الإجازة بين غيابين", st.offAbsOn !== false ? `لو الموظف غاب يوم العمل قبل الإجازة الأسبوعية أو الرسمية ويوم العمل بعدها، الإجازة بتتخصم ${n2(st.absDed)} يوم. (القاعدة شغالة، وتقدر توقفها من الإعدادات).` : "قاعدة خصم الإجازة بين غيابين موقوفة من الإعدادات."],
+    ["خصم الحضور (بالجنيه)", "أيام الخصم × سعر اليوم. لو كتبت (أيام الخصم المعتمدة) بتتحسب بيها بدل أيام النظام. ولو كتبت (خصم مبلغ ثابت) بيتاخد المبلغ ده بدل الحساب كله."],
+    ["الاستقطاعات", "خصم الحضور + خصومات إدارية + خصومات الأيام + تطبيق اللائحة + السلف + الجزاءات المعتمدة. الجزاءات في الشهر لها حد أقصى " + n2(st.maxPenaltyDays) + " يوم من المرتب."],
+    ["الصافي", "الاستحقاقات − الاستقطاعات، وبيتقرب لأقرب 5 جنيه (مثلا 7,203 تبقى 7,205)."],
+    ["اللي سابوا الشغل", "الموظف اللي اتعلّم إنه ساب الشغل بيفضل في كشف الشهر اللي سابه فيه، ويختفي من الشهر اللي بعده. حاليا المرتب بيتحسب كامل في شهر الترك، وأي أيام بعد الترك بتتحسب غياب. عدّل (أيام الخصم المعتمدة) أو اكتب (خصومات الأيام) يدويا للموظف ده."],
+    ["بدون مرتب", "الموظف اللي مرتبه صفر مش بيظهر في الكشف لحد ما تكتب مرتبه (التنبيه فوق الجدول بيعرضهم)."],
+  ];
+  return fold("file-text", "إزاي بيتحسب الراتب", `<div class="tbl flat"><table><tbody>${rows.map(([a, b]) => `<tr><th>${esc(a)}</th><td class="wrap">${esc(b)}</td></tr>`).join("")}</tbody></table></div>
+    <p class="note">المثال: مرتب 9000 وسعر اليوم 300 (9000÷30)، وعليه 2 يوم خصم: الخصم 600 والصافي 8400.</p>`, true);
 }
