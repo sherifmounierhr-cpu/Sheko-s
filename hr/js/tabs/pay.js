@@ -1,6 +1,6 @@
 // Split from the old single app.js. State lives in state.js (ST); shared helpers live in core.js.
 import { ST } from "../state.js";
-import { empName, esc, n2, opts, payRows } from "../core.js";
+import { empName, esc, n2, noSalary, opts, payRows } from "../core.js";
 import { has, money } from "./common.js";
 
 export function pay(ym) {
@@ -10,6 +10,8 @@ export function pay(ym) {
   if (ST.payFilter === "cash") rows = all.filter((r) => r.method === "cash");
   if (ST.payFilter === "noacc") rows = all.filter((r) => r.method === "bank" && !r.e.account);
   if (ST.payFilter === "diff") rows = all.filter((r) => r.appr != null && Math.abs(r.appr - r.s.ddays) > 0.001);
+  const nos = noSalary(ym);
+  if (ST.payFilter === "nosal") rows = nos.map((e) => ST.E.payRow(e, ym));
   const T = (list, k) => list.reduce((a, r) => a + r[k], 0), pos = (list) => list.reduce((a, r) => a + Math.max(0, r.rnd), 0);
   const bank = all.filter((r) => r.method === "bank"), cash = all.filter((r) => r.method === "cash"), noAcc = bank.filter((r) => !r.e.account).length;
   const inp = (r, f, w = 80) => `<input type="number" step="any" style="width:${w}px" data-pay="${esc(r.e.code)}" data-f="${f}" value="${esc(has(r.p[f]) && (r.p[f] !== 0 || f === "approvedDays") ? r.p[f] : "")}" aria-label="${f}">`;
@@ -20,8 +22,9 @@ export function pay(ym) {
     <div class="kpi"><span>نقدي (${cash.length} موظف)</span><b>${money(pos(cash))}</b></div>
     <div class="kpi"><span>إجمالي الاستحقاقات</span><b>${money(T(all, "earn"))}</b></div>
     <div class="kpi bad"><span>إجمالي الاستقطاعات</span><b>${money(T(all, "ded"))}</b></div></div>
+  ${nos.length ? `<div class="banner">فيه ${nos.length} موظف مش ظاهرين في الكشف لأن مرتبهم لسه مش متسجل (${nos.slice(0, 5).map((e) => esc(empName(e))).join("، ")}${nos.length > 5 ? "…" : ""}). <button class="btn" data-payf="nosal">اعرضهم واكتب المرتب</button></div>` : ""}
   ${noAcc ? `<div class="banner">فيه ${noAcc} موظف طريقة صرفهم بنك ومالهمش رقم حساب. <button class="btn" data-payf="noacc">اعرضهم</button></div>` : ""}
-  <div class="row"><label class="row field-inline">عرض <select id="payFilter">${opts([["bank", "تحويل بنكي"], ["cash", "نقدي"], ["noacc", "بنك من غير رقم حساب"], ["diff", "أيام الخصم مختلفة عن الحضور"]], ST.payFilter, "الكل")}</select></label>
+  <div class="row"><label class="row field-inline">عرض <select id="payFilter">${opts([["bank", "تحويل بنكي"], ["cash", "نقدي"], ["noacc", "بنك من غير رقم حساب"], ["nosal", "من غير مرتب"], ["diff", "أيام الخصم مختلفة عن الحضور"]], ST.payFilter, "الكل")}</select></label>
     <span class="spacer"></span><button class="btn" id="exportPay">كشف المرتبات CSV</button><button class="btn" id="exportBank">ملف التحويل البنكي CSV</button><button class="btn" id="exportCash">كشف النقدي CSV</button></div>
   <p class="note">سعر اليوم = الراتب ÷ ${ST.E.st.workDays}. أيام الخصم المعتمدة من كشف المرتبات، ولو فاضية بتتحسب من الحضور. الصافي بيتقرب لأقرب 5 جنيه.</p>
   <div class="tbl"><table><thead><tr><th>الكود</th><th>الاسم</th><th>الوظيفة</th><th>الراتب</th><th>سعر اليوم</th><th>عمولات</th><th>مردودات</th><th>الاستحقاقات</th><th>أيام الخصم المعتمدة</th><th>خصم التأخير</th><th>خصم مبلغ ثابت</th><th>خصومات إدارية</th><th>خصومات الأيام</th><th>تطبيق اللائحة</th><th>سلف</th><th>جزاءات / منح النظام</th><th>الاستقطاعات</th><th>الصافي</th><th>طريقة الصرف</th><th>رقم الحساب</th><th>ملاحظة</th></tr></thead><tbody>
