@@ -1,8 +1,8 @@
 // Employees <-> Excel: one sheet to download, edit in bulk, and upload again.
 // Only existing employee codes are updated; nothing here deletes anyone.
-import { DAYS } from "./engine.js?v=202612231439";
+import { DAYS } from "./engine.js?v=202612231717";
 import { makeXlsx } from "./xlsxwrite.js";
-import { readSheets } from "./xlsx.js?v=202612231439";
+import { readSheets } from "./xlsx.js?v=202612231717";
 import { toEnglish } from "./names.js";
 
 const YES = "نعم", NO = "لا";

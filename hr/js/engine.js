@@ -8,7 +8,7 @@ export const DEFAULT_SETTINGS = {
   permAllowH: 2, permUnit: 60, holidays: [], maxPenaltyDays: 5,
   lateTiers: [[0, 0], [16, 0.25], [31, 0.5], [61, 1]],
   earlyTiers: [[0, 0], [1, 0.25], [61, 0.5], [121, 1]],
-  breakOn: true, breakMin: 30, breakWarn: 5, prayerOn: true, prayerMin: 15,   // break time and prayer reminders (neon/026)
+  offAbsOn: true, breakOn: true, breakMin: 30, breakWarn: 5, prayerOn: true, prayerMin: 15,   // break time and prayer reminders (neon/026)
 };
 
 export const toMin = (t) => { if (!t) return null; const [h, m] = String(t).split(":").map(Number); return h * 60 + m; };
@@ -48,6 +48,8 @@ export function createEngine(S, lastPunchDay) {
   const permUsed = (code, ym) => S.perms.filter((p) => p.code === code && p.status === "معتمد" && !isPermLeave(p) && p.from.startsWith(ym))
     .reduce((a, p) => a + (ledger[p.id]?.charge || 0), 0);
 
+  const shift = (d, n) => { const [y, m, x] = d.split("-").map(Number); return new Date(Date.UTC(y, m - 1, x + n)).toISOString().slice(0, 10); };
+  const dayType = (e, d) => { const w = wd(d); return st.weekend.includes(w) || (e.off !== "" && e.off != null && Number(e.off) === w) ? "إجازة أسبوعية" : (st.holidays || []).includes(d) ? "إجازة رسمية" : "يوم عمل"; };
   function dayRow(e, d) {
     const w = wd(d), code = e.code;
     const offDay = e.off !== "" && e.off != null && Number(e.off) === w;
@@ -76,7 +78,13 @@ export function createEngine(S, lastPunchDay) {
     else if (lateHit) status = "تأخير";
     else if (earlyHit) status = "انصراف مبكر";
     else status = "حاضر";
-    let dl = 0, de = 0, dm = 0, da = 0;
+    let dl = 0, de = 0, dm = 0, da = 0, sandwich = false;
+    if (type !== "يوم عمل" && !future && !e.exempt && st.offAbsOn !== false && st.offAbsOn !== 0) {
+      // a weekly day off or holiday between two unexcused absences is deducted too (same month only)
+      const near = (step) => { for (let n = 1, x = shift(d, step); n <= 7 && x.slice(0, 7) === d.slice(0, 7); n++, x = shift(x, step)) { if (dayType(e, x) === "يوم عمل") return x; } return null; };
+      const a = near(-1), b = near(1);
+      if (a && b && dayRow(e, a).status === "غياب" && dayRow(e, b).status === "غياب") { da = N0(st.absDed); sandwich = true; status = type + " - متخصمة (غياب قبلها وبعدها)"; }
+    }
     if (type === "يوم عمل" && !leave && !future && !e.exempt) {
       if (nlate > 0) dl = tier(nlate, st.lateTiers);
       if (nearly > 0) de = tier(nearly, st.earlyTiers);
@@ -86,7 +94,7 @@ export function createEngine(S, lastPunchDay) {
     const calc = dl + de + dm + da, key = `${code}|${d}`, ov = S.overrides[key];
     const fin = ov && has(ov.ded) ? Number(ov.ded) : calc;
     return { lateHit, earlyHit, d, w, type, pin, pout, count: ps.length, hrs: pin != null && pout != null ? (pout - pin) / 60 : null,
-      rin, rout, leave, permMin, meetMin, meets, late, early, nlate, nearly, status, calc, fin, key, ov, future };
+      sandwich, rin, rout, leave, permMin, meetMin, meets, late, early, nlate, nearly, status, calc, fin, key, ov, future };
   }
 
   function summary(e, ym) {

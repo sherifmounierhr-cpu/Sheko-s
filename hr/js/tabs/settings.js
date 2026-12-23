@@ -1,7 +1,7 @@
 // Split from the old single app.js. State lives in state.js (ST); shared helpers live in core.js.
-import { DAYS, toMin, dur, monthDays, createEngine, readExport } from "../engine.js?v=202612231439";
-import { prayerTimes, PRAYER_NAMES } from "../prayer.js?v=202612231439";
-import { dueAlerts, prayersOn, placeOf } from "../alerts.js?v=202612231439";
+import { DAYS, toMin, dur, monthDays, createEngine, readExport } from "../engine.js?v=202612231717";
+import { prayerTimes, PRAYER_NAMES } from "../prayer.js?v=202612231717";
+import { dueAlerts, prayersOn, placeOf } from "../alerts.js?v=202612231717";
 import { ST } from "../state.js";
 import { ROLES, empName, esc, icon, nameOf, opts, stepText, to12, today } from "../core.js";
 import { empOpts, empty, fmtDate, fmtTs, mapLink } from "./common.js";
@@ -116,6 +116,7 @@ export function settings() {
     <label>عدد الأيام لحساب سعر اليوم<input type="number" data-s="workDays" value="${esc(st.workDays)}"></label>
     <label>خصم البصمة الناقصة (يوم)<input type="number" step="0.25" data-s="missDed" value="${esc(st.missDed)}"></label>
     <label>خصم الغياب بدون إذن (يوم)<input type="number" step="0.25" data-s="absDed" value="${esc(st.absDed)}"></label>
+    <label class="row" for="sOffAbs"><input id="sOffAbs" type="checkbox" data-sflag="offAbsOn"${st.offAbsOn !== false ? " checked" : ""}> تخصم الإجازة الأسبوعية/الرسمية لو غياب قبلها ويوم بعدها</label>
     <label>رصيد الأذونات الشهري (ساعات)<input type="number" step="0.5" data-s="permAllowH" value="${esc(st.permAllowH)}"></label>
     <label>وحدة خصم الإذن (دقيقة)<input type="number" step="15" min="0" data-s="permUnit" value="${esc(st.permUnit)}"></label></form>
   <div class="row"><span class="note">الإجازة الأسبوعية:</span>${DAYS.map((d, i) => `<label class="row" style="gap:4px"><input type="checkbox" data-wk="${i}"${st.weekend.includes(i) ? " checked" : ""}>${d}</label>`).join("")}</div></div>
