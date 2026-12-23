@@ -1,5 +1,5 @@
 // Split from the old single app.js. State lives in state.js (ST); shared helpers live in core.js.
-import { DAYS, toMin, dur, monthDays, createEngine, readExport } from "../engine.js?v=202612231433";
+import { DAYS, toMin, dur, monthDays, createEngine, readExport } from "../engine.js?v=202612231439";
 import { ST } from "../state.js";
 import { N0, esc, icon, opts, today } from "../core.js";
 import { empOpts, fmtDate, has } from "./common.js";
@@ -21,6 +21,8 @@ export function emp() {
     <div class="row"><button class="btn" type="button" id="empExport">${icon("download")}تنزيل الشيت</button>
       <label class="btn" for="empImpFile">${icon("upload")}رفع شيت معدّل</label><input type="file" id="empImpFile" accept=".xlsx,.csv" hidden>
       <button class="btn" type="button" id="empFillEn">${icon("language")}ملّي الأسماء الإنجليزي الناقصة (${ST.S.employees.filter((e) => !e.nameEnRaw && e.nameAr?.trim()).length})</button></div>
+    <div class="row"><button class="btn" type="button" id="empFillHire">${icon("calendar-event")}املا تاريخ الالتحاق من أول بصمة (${ST.S.employees.filter((e) => !e.hireDate && e.active !== false).length})</button>
+      <span class="note">بيملي الفاضي بس، ولو عايز تغير تاريخ اكتبه في خانة تاريخ التعيين في الجدول.</span></div>
     ${empImport()}</div>
   <div class="tbl"><table><thead><tr><th>الكود</th><th>الاسم</th><th>الاسم بالإنجليزي</th><th>الفريق</th><th>الوظيفة</th><th>حضور خاص</th><th>انصراف خاص</th><th>يوم راحة</th><th>مرفوع عنه البصمة</th><th>بصمة موبايل</th><th>شغال</th><th>نوع الشغل</th><th>تاريخ التعيين</th><th>الخبرة</th><th>الاسم بالكامل (للبنك)</th><th>الراتب</th><th>رقم الحساب</th><th>طريقة الصرف</th></tr></thead><tbody>
   ${list.map((e) => { const c = esc(e.code); return `<tr class="${!e.name?.trim() ? "missing-name" : ""}${e.active === false ? " off" : ""}"><td>${c}</td>

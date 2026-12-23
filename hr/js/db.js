@@ -1,8 +1,8 @@
 // Neon Auth + Neon Data API. Every read and write goes through row level
 // security in neon/schema.sql; the UI only hides what the database refuses.
-import { createClient, SupabaseAuthAdapter } from "./vendor/neon.js?v=202612231433";
-import { NEON_AUTH_URL, NEON_DATA_API_URL } from "./config.js?v=202612231433";
-import { isEn } from "./i18n.js?v=202612231433";
+import { createClient, SupabaseAuthAdapter } from "./vendor/neon.js?v=202612231439";
+import { NEON_AUTH_URL, NEON_DATA_API_URL } from "./config.js?v=202612231439";
+import { isEn } from "./i18n.js?v=202612231439";
 import { toEnglish } from "./names.js";
 
 export const configured = Boolean(NEON_AUTH_URL && NEON_DATA_API_URL);
@@ -358,6 +358,15 @@ export async function birthdays(ahead = 1) { return check(await client.rpc("hr_b
 export async function newStaff() { return check(await client.rpc("hr_new_staff")) || []; }
 // codes that punch regularly but belong to nobody yet (neon/028_unknown_punches.sql)
 export async function profilesPhones() { const rows = check(await client.rpc("hr_profiles_phones")) || []; return Object.fromEntries(rows.map((r) => [r.code, r.phone])); }
+// first fingerprint day of each code (one small read per person), for filling the hire date
+export async function firstPunchDays(codes) {
+  const out = {};
+  await Promise.all(codes.map(async (c) => {
+    const r = await get(client.from("punches").select("ts").eq("code", c).order("ts", { ascending: true }).limit(1));
+    if (r?.[0]?.ts) out[c] = cairoDay(r[0].ts);
+  }));
+  return out;
+}
 export async function unknownPunches() { return check(await client.rpc("hr_unknown_punches", { p_min_days: 2 })) || []; }
 export async function unknownRestore(code) { check(await client.rpc("hr_unknown_restore", { p_code: code })); }
 export async function newStaffDismiss(code) { check(await client.rpc("hr_new_staff_dismiss", { p_code: code })); }
