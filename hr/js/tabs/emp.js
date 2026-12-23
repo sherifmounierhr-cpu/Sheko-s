@@ -1,5 +1,5 @@
 // Split from the old single app.js. State lives in state.js (ST); shared helpers live in core.js.
-import { DAYS, toMin, dur, monthDays, createEngine, readExport } from "../engine.js?v=202612231740";
+import { DAYS, toMin, dur, monthDays, createEngine, readExport } from "../engine.js?v=202612231752";
 import { ST } from "../state.js";
 import { N0, esc, icon, opts, today } from "../core.js";
 import { empOpts, fmtDate, has } from "./common.js";
@@ -47,7 +47,8 @@ export function emp() {
   <div class="tbl"><table>${THEAD}<tbody>
   ${rowsOf(shown)}
   </tbody></table></div>
-  ${gone.length ? `<div class="card" id="empGone"><h2>${icon("user")}مش شغالين (${gone.length})</h2><p class="note">اللي متعلم عليهم (شغال = لا). لو عايز ترجّع حد، علّم له (شغال) من الجدول ده.</p>
+  ${gone.length ? `<div class="card" id="empGone"><h2>${icon("user")}مش شغالين (${gone.length})</h2><p class="note">اللي متعلم عليهم (شغال = لا). لو عايز ترجّع حد، علّم له (شغال) من الجدول ده. المرتب بيتحسب لحد (آخر يوم شغل).</p>
+  <div class="row"><button class="btn" type="button" id="empFixLeft">${icon("calendar-event")}صحّح آخر يوم شغل من آخر بصمة</button><span class="note">بيملي الفاضي وبيصحّح اللي بعد آخر بصمة، واللي اخترت تاريخه بإيدك وهو قبل آخر بصمة ما بيتغيرش.</span></div>
   <div class="tbl"><table>${THEAD}<tbody>${rowsOf(gone)}</tbody></table></div></div>` : ""}
   <div class="card${ST.HIRE ? " hiring" : ""}" id="empCard"><h2>${icon("plus")}${ST.HIRE ? `تعيين ${esc(ST.HIRE.name)} من طلبات التوظيف` : "إضافة موظف"}</h2>
     ${ST.HIRE ? `<p class="note">الدرجة المبدئية ${ST.HIRE.auto ?? "-"} من 100 · المقابلة ${ST.HIRE.interview ?? "-"} من 90 · ${esc(ST.HIRE.decision)}. اكتب كود البصمة بتاعه وكمل الباقي. <button class="btn sm" data-hirecancel="1">إلغاء</button></p>` : ""}

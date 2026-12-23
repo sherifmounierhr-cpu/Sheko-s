@@ -1,8 +1,8 @@
 // Neon Auth + Neon Data API. Every read and write goes through row level
 // security in neon/schema.sql; the UI only hides what the database refuses.
-import { createClient, SupabaseAuthAdapter } from "./vendor/neon.js?v=202612231740";
-import { NEON_AUTH_URL, NEON_DATA_API_URL } from "./config.js?v=202612231740";
-import { isEn } from "./i18n.js?v=202612231740";
+import { createClient, SupabaseAuthAdapter } from "./vendor/neon.js?v=202612231752";
+import { NEON_AUTH_URL, NEON_DATA_API_URL } from "./config.js?v=202612231752";
+import { isEn } from "./i18n.js?v=202612231752";
 import { toEnglish } from "./names.js";
 
 export const configured = Boolean(NEON_AUTH_URL && NEON_DATA_API_URL);
@@ -402,9 +402,21 @@ export async function markNoPunch(code, choice, lastDay) {
   check(await client.from("employees").update(NO_PUNCH[choice](lastDay)).eq("code", code));
 }
 
+// last fingerprint day of each code (one small read per person)
+export async function lastPunchDays(codes) {
+  const out = {};
+  await Promise.all(codes.map(async (c) => {
+    const r = await get(client.from("punches").select("ts").eq("code", c).order("ts", { ascending: false }).limit(1));
+    if (r?.[0]?.ts) out[c] = cairoDay(r[0].ts);
+  }));
+  return out;
+}
 export async function updateEmployee(code, field, value) {
   if (EMP_COLS[field]) {
-    check(await client.from("employees").update({ [EMP_COLS[field]]: nullIfEmpty(value) }).eq("code", code));
+    const row = { [EMP_COLS[field]]: nullIfEmpty(value) };
+    // switched off: the last working day is the last fingerprint day, not the day the box was ticked
+    if (field === "active" && (value === false || value === "false")) { const d = (await lastPunchDays([code]))[code]; row.left_on = d || new Date().toISOString().slice(0, 10); }
+    check(await client.from("employees").update(row).eq("code", code));
   } else if (PAY_COLS[field]) {
     check(await client.from("employee_pay").upsert({ code, [PAY_COLS[field]]: nullIfEmpty(value) ?? (field === "salary" ? 0 : null) }, { onConflict: "code" }));
   }
