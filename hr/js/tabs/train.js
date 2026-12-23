@@ -1,5 +1,5 @@
 // Split from the old single app.js. State lives in state.js (ST); shared helpers live in core.js.
-import * as db from "../db.js?v=202612231721";
+import * as db from "../db.js?v=202612231731";
 import { ST } from "../state.js";
 import { addDays, esc, fmtMin, icon, nameOf, quizOf, today } from "../core.js";
 import { answersView, best, dayOf, empty, fmtDate, fold, myPlan, pctTxt, planPill, planStats, respOf, surveyForm, timeline, triesOf } from "./common.js";

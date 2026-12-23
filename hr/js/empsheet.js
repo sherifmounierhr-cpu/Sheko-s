@@ -1,8 +1,8 @@
 // Employees <-> Excel: one sheet to download, edit in bulk, and upload again.
 // Only existing employee codes are updated; nothing here deletes anyone.
-import { DAYS } from "./engine.js?v=202612231721";
+import { DAYS } from "./engine.js?v=202612231731";
 import { makeXlsx } from "./xlsxwrite.js";
-import { readSheets } from "./xlsx.js?v=202612231721";
+import { readSheets } from "./xlsx.js?v=202612231731";
 import { toEnglish } from "./names.js";
 
 const YES = "نعم", NO = "لا";
@@ -29,8 +29,8 @@ export function exportEmployees(S, { phones = {}, unknown = [] } = {}) {
   const team = (id) => S.teams.find((t) => t.id === id)?.name || "";
   const byCode = new Map(S.employees.map((e) => [String(e.code), e]));
   const noteOf = new Map(unknown.map((u) => [String(u.code), `بصم ${u.days} يوم${u.last_ts ? "، آخر بصمة " + ymd(u.last_ts) : ""}`]));
-  const rows = [COLS.map((c) => c[1])];
-  for (const e of S.employees) rows.push([e.code, e.name, e.nameEnRaw || toEnglish(e.nameAr ?? e.name), team(e.teamId), e.job, phones[e.code] || "", e.in, e.out, e.off === "" ? "" : DAYS[e.off] || "",
+  const rows = [COLS.map((c) => c[1])], gone = [COLS.map((c) => c[1])];   // gone: people marked as no longer working, on a second sheet
+  for (const e of S.employees) (e.active === false ? gone : rows).push([e.code, e.name, e.nameEnRaw || toEnglish(e.nameAr ?? e.name), team(e.teamId), e.job, phones[e.code] || "", e.in, e.out, e.off === "" ? "" : DAYS[e.off] || "",
     e.exempt ? YES : NO, e.mobilePunch ? YES : NO, e.active !== false ? YES : NO, WT[e.workType] || WT.staff, e.hireDate, EX[e.experience] || "",
     noteOf.has(String(e.code)) ? `${noteOf.get(String(e.code))}. الاسم لسه ناقص` : ""]);
   let fresh = 0;
@@ -39,7 +39,8 @@ export function exportEmployees(S, { phones = {}, unknown = [] } = {}) {
     rows.push([u.code, "", "", "", "", "", "", "", "", NO, NO, YES, WT.staff, "", "", `كود جديد على الجهاز: ${noteOf.get(String(u.code))}. اكتب الاسم عشان يتضاف`]);
     fresh++;
   }
-  return { blob: makeXlsx(rows, "الموظفين", COLS.map((c) => c[2])), fresh };
+  const w = COLS.map((c) => c[2]);
+  return { blob: makeXlsx(rows, "الموظفين", w, gone.length > 1 ? [{ name: "مش شغالين", rows: gone, widths: w }] : []), fresh, gone: gone.length - 1 };
 }
 
 const serialDate = (n) => new Date(Math.round((n - 25569) * 86400000)).toISOString().slice(0, 10);
@@ -49,7 +50,9 @@ const asBool = (v) => { const s = norm(v); if (["نعم", "yes", "y", "true", "1
 
 // -> { name, changes: [{ code, who, diffs: [[label, old, new]], fields: {key: value} }], errors: [{ row, msg }], same: n }
 export async function readEmployeeSheet(file, S, phones = {}) {
-  const sheets = await readSheets(file), rows = sheets[0]?.rows || [];
+  const sheets = await readSheets(file);
+  // the first sheet is the working staff; a second sheet (مش شغالين) has the same columns
+  const rows = [...(sheets[0]?.rows || []), ...sheets.slice(1).filter((x) => (x.rows[0] || []).map(norm).includes(norm(COLS[0][1]))).flatMap((x) => x.rows.slice(1))];
   const head = (rows[0] || []).map((h) => norm(h)), col = {};
   COLS.forEach(([k, label]) => { const i = head.indexOf(norm(label)); if (i >= 0) col[k] = i; });
   if (col.code == null) throw new Error("no code column");

@@ -1,6 +1,6 @@
 // Split from the old single app.js. State lives in state.js (ST); shared helpers live in core.js.
-import * as db from "../db.js?v=202612231721";
-import { SECTIONS, CRITERIA } from "../applyForm.js?v=202612231721";
+import * as db from "../db.js?v=202612231731";
+import { SECTIONS, CRITERIA } from "../applyForm.js?v=202612231731";
 import { ST } from "../state.js";
 import { APPLY_URL, cairoParts, esc, icon, nameOf, opts, today } from "../core.js";
 import { APP_ST, MATCH, appPill, empty, fmtDate, fold, matchPill } from "./common.js";
