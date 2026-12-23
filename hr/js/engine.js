@@ -53,7 +53,8 @@ export function createEngine(S, lastPunchDay) {
   function dayRow(e, d) {
     const w = wd(d), code = e.code;
     const offDay = e.off !== "" && e.off != null && Number(e.off) === w;
-    const type = st.weekend.includes(w) || offDay ? "إجازة أسبوعية" : (st.holidays || []).includes(d) ? "إجازة رسمية" : "يوم عمل";
+    const outside = e.active === false && e.leftOn && d > e.leftOn;   // after the last working day: not an absence, not paid
+    const type = outside ? "خارج مدة الشغل" : st.weekend.includes(w) || offDay ? "إجازة أسبوعية" : (st.holidays || []).includes(d) ? "إجازة رسمية" : "يوم عمل";
     const ps = (punchIdx[`${code}|${d}`] || []).slice().sort((a, b) => a - b);
     const pin = ps.length ? ps[0] : null, pout = ps.length > 1 ? ps[ps.length - 1] : null;
     const rin = toMin(e.in || st.in), rout = toMin(e.out || st.out);
@@ -79,7 +80,7 @@ export function createEngine(S, lastPunchDay) {
     else if (earlyHit) status = "انصراف مبكر";
     else status = "حاضر";
     let dl = 0, de = 0, dm = 0, da = 0, sandwich = false;
-    if (type !== "يوم عمل" && !future && !e.exempt && st.offAbsOn !== false && st.offAbsOn !== 0) {
+    if (type !== "يوم عمل" && !outside && !future && !e.exempt && st.offAbsOn !== false && st.offAbsOn !== 0) {
       // a weekly day off or holiday between two unexcused absences is deducted too (same month only)
       const near = (step) => { for (let n = 1, x = shift(d, step); n <= 7 && x.slice(0, 7) === d.slice(0, 7); n++, x = shift(x, step)) { if (dayType(e, x) === "يوم عمل") return x; } return null; };
       const a = near(-1), b = near(1);
@@ -133,10 +134,13 @@ export function createEngine(S, lastPunchDay) {
     const appr = has(p.approvedDays) ? Number(p.approvedDays) : null, days = appr ?? s.ddays;
     const late = has(p.lateAmt) ? Number(p.lateAmt) : days * rate;
     const A = actionTotals(e, ym, rate);
-    const earn = sal + N0(p.commission) + N0(p.ret) + A.bonus;
+    // the month somebody stopped working: salary for the calendar days up to the last working day
+    const f = e.active === false && e.leftOn ? (e.leftOn < `${ym}-01` ? 0 : e.leftOn.slice(0, 7) === ym ? Number(e.leftOn.slice(8, 10)) / daysIn(ym) : 1) : 1;
+    const earnSal = sal * f;
+    const earn = earnSal + N0(p.commission) + N0(p.ret) + A.bonus;
     const ded = late + N0(p.adminDed) + N0(p.daysDed) + N0(p.regDed) + N0(p.advance) + A.pen;
     const net = earn - ded, rnd = Math.round(net / 5) * 5;
-    return { e, p, s, sal, rate, appr, days, late, pen: A.pen, penCapped: A.capped, bonus: A.bonus, actions: A.list,
+    return { e, p, s, sal, earnSal, leaveF: f, rate, appr, days, late, pen: A.pen, penCapped: A.capped, bonus: A.bonus, actions: A.list,
       earn, ded, net, rnd, method: e.pay || (e.account ? "bank" : "cash"), inPay: !!S.payroll?.[ym]?.[e.code] };
   }
 

@@ -1,7 +1,7 @@
 // Split from the old single app.js. State lives in state.js (ST); shared helpers live in core.js.
-import * as db from "../db.js?v=202612231731";
-import { LANG, LOCALE, setLang, startTranslation, tr, loadEnglish } from "../i18n.js?v=202612231731";
-import { scopeAs, scopeEval, scopeTodos, scopeLive, scopeCrm, decidesFor, bossesOf } from "../viewas.js?v=202612231731";
+import * as db from "../db.js?v=202612231738";
+import { LANG, LOCALE, setLang, startTranslation, tr, loadEnglish } from "../i18n.js?v=202612231738";
+import { scopeAs, scopeEval, scopeTodos, scopeLive, scopeCrm, decidesFor, bossesOf } from "../viewas.js?v=202612231738";
 import { ST } from "../state.js";
 import { CAPS, OPEN, empBy, esc, icon, nameOf, normAr, opts, posOf, render, unitById } from "../core.js";
 import { CATS, catName, empOpts, empty, fold, matchPill } from "./common.js";
@@ -168,6 +168,11 @@ function orgAlerts() {
   for (const u of ST.ORG.units.filter((x) => x.head)) { const acc = ST.S.users.find((x) => x.code === u.head); if (acc && !acc.roles.includes("manager") && !acc.roles.includes("viewall") && !acc.roles.includes("approveall") && !acc.roles.includes("admin")) out.push(`${esc(nameOf(u.head))} رئيس ${esc(u.name)} بس حسابه مالوش دور (مدير)، فمش هيشوف فريقه`); }
   const heads = new Set(ST.ORG.units.map((u) => u.head));
   for (const b of [...new Set(ST.ORG.people.map((p) => p.reports).filter((c) => c && !heads.has(c)))]) { const acc = ST.S.users.find((x) => x.code === b); if (acc && !["manager", "viewall", "approveall", "admin"].some((r) => acc.roles.includes(r))) out.push(`فيه ناس بيتبعوا ${esc(nameOf(b))} بس حسابه مالوش دور (مدير)، فمش هيشوفهم ولا يوافق على طلباتهم`); }
+  if (ST.R.admin) {   // team managers who do not follow a sales manager yet
+    const mgrs = ST.ORG.people.filter((p) => p.position === "salesmgr"), leads = ST.ORG.people.filter((p) => p.position === "lead");
+    const loose = leads.filter((p) => !mgrs.some((m) => m.code === p.reports));
+    if (mgrs.length && loose.length) out.push(`${loose.length} مدير فريق مش تابعين لمدير مبيعات (${loose.slice(0, 4).map((p) => esc(p.name)).join("، ")}${loose.length > 4 ? "…" : ""}). ${mgrs.map((m) => `<button type="button" class="btn sm" data-linklead="${esc(m.code)}">اربطهم بـ ${esc(m.name)}</button>`).join(" ")}`);
+  }
   const alone = ST.ORG.people.filter((p) => isAdm(p) && (posOf(p.position)?.rank ?? 9) > 1 && !managerOf(p.code));
   if (alone.length) out.push(`${alone.map((p) => esc(p.name)).join("، ")}: ${alone.length === 1 ? "مالوش" : "مالهمش"} مدير مباشر، فالطلبات بتروح لصاحب صلاحية (يوافق على الشركة كلها) بس`);
   if (ST.EV) for (const t of ST.ORG.units.filter((x) => x.kind === "sales")) { const miss = CATS.filter(([c]) => !ST.EV.assignments.some((a) => a.team === t.id && a.cat === c)).map(([, l]) => l); if (miss.length) out.push(`${esc(t.name)}: مفيش مقيّم لـ ${miss.map(tr).join(LANG === "en" ? ", " : " و")}`); }

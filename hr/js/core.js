@@ -1,16 +1,16 @@
-import * as db from "./db.js?v=202612231731";
-import { DAYS, toMin, dur, monthDays, createEngine, readExport } from "./engine.js?v=202612231731";
-import { SECTIONS, CRITERIA } from "./applyForm.js?v=202612231731";
-import { LANG, LOCALE, setLang, startTranslation, tr, loadEnglish } from "./i18n.js?v=202612231731";
-import { readSheets } from "./xlsx.js?v=202612231731";
+import * as db from "./db.js?v=202612231738";
+import { DAYS, toMin, dur, monthDays, createEngine, readExport } from "./engine.js?v=202612231738";
+import { SECTIONS, CRITERIA } from "./applyForm.js?v=202612231738";
+import { LANG, LOCALE, setLang, startTranslation, tr, loadEnglish } from "./i18n.js?v=202612231738";
+import { readSheets } from "./xlsx.js?v=202612231738";
 import { exportEmployees, readEmployeeSheet } from "./empsheet.js";
 import { toEnglish } from "./names.js";
-import * as P from "./punch.js?v=202612231731";
-import { shrink } from "./photo.js?v=202612231731";
-import { prayerTimes, PRAYER_NAMES } from "./prayer.js?v=202612231731";
-import { dueAlerts, prayersOn, placeOf } from "./alerts.js?v=202612231731";
-import { pushState, enablePush, disablePush, testPush, resyncPush } from "./push.js?v=202612231731";
-import { scopeAs, scopeEval, scopeTodos, scopeLive, scopeCrm, decidesFor, bossesOf } from "./viewas.js?v=202612231731";
+import * as P from "./punch.js?v=202612231738";
+import { shrink } from "./photo.js?v=202612231738";
+import { prayerTimes, PRAYER_NAMES } from "./prayer.js?v=202612231738";
+import { dueAlerts, prayersOn, placeOf } from "./alerts.js?v=202612231738";
+import { pushState, enablePush, disablePush, testPush, resyncPush } from "./push.js?v=202612231738";
+import { scopeAs, scopeEval, scopeTodos, scopeLive, scopeCrm, decidesFor, bossesOf } from "./viewas.js?v=202612231738";
 import { ST } from "./state.js";
 import { loginIntro, slidePill, pageIn, popMotion, sheetOpen, sheetClose, dialogIn, foldClick, wireHands } from "./motion.js";
 
@@ -126,7 +126,7 @@ function errMsg(e) { const m0 = String(e?.message || e); for (const [re, txt] of
 // ---------------------------------------------------------------- boot / auth
 // GitHub Pages lets browsers keep the page for up to 10 minutes. If a newer
 // build is out, reload once so nobody has to press Ctrl+Shift+R.
-const BUILD = "202612231731";
+const BUILD = "202612231738";
 // A plain reload can come back from the browser's cache (GitHub Pages lets it keep
 // pages for 10 minutes), still on the old build. Asking for the page under a new
 // address skips that cache, so every file comes from the new build.
@@ -292,6 +292,7 @@ async function beforeTab() {
     job(ST.tab === "field" && ST.ME.code, () => loadThreads("meetings", ST.S.meetings.filter((m) => m.code === ST.ME.code).map((m) => m.id))),
     job(ST.tab === "live", () => loadLive()),
     job(ST.tab === "org", async () => { await orgLoad(); if (ST.R.admin) await evalLoad(); }),
+    job(ST.tab === "pay" && ST.R.admin, async () => { ST.NOPUNCH = await db.noPunch().catch(() => null); }),
     job(ST.tab === "upload", async () => { ST.DEV = await db.deviceStatus().catch(() => null); if (ST.R.admin) { ST.NOPUNCH = await db.noPunch().catch(() => null); ST.PDEV = await db.punchDevices().catch(() => null); } }),
     job(ST.tab === "home" && ST.ME.code && !ST.VIEW, () => punchLoad()),
     job(ST.tab === "home" && ST.ME.code && !ST.VIEW, () => profileLoad()),
@@ -358,34 +359,34 @@ export function render() {
 // VIEWS maps a tab key to its file and function; TABV keeps the functions already loaded.
 const TABV = {}, MODP = {};
 const VIEWS = {
-  empdata: { load: () => import("./tabs/empdata.js?v=202612231731"), fn: "empdata" },
-  com: { load: () => import("./tabs/com.js?v=202612231731"), fn: "com" },
-  mycom: { load: () => import("./tabs/mycom.js?v=202612231731"), fn: "mycom" },
-  leads: { load: () => import("./tabs/shared-crm-leads.js?v=202612231731"), fn: "leads" },
-  crm: { load: () => import("./tabs/crm.js?v=202612231731"), fn: "crm" },
-  org: { load: () => import("./tabs/org.js?v=202612231731"), fn: "org" },
-  tasks: { load: () => import("./tabs/tasks.js?v=202612231731"), fn: "tasks" },
-  reports: { load: () => import("./tabs/reports.js?v=202612231731"), fn: "reports" },
-  home: { load: () => import("./tabs/home.js?v=202612231731"), fn: "home" },
-  inbox: { load: () => import("./tabs/inbox.js?v=202612231731"), fn: "inbox" },
-  field: { load: () => import("./tabs/field.js?v=202612231731"), fn: "field" },
-  live: { load: () => import("./tabs/live.js?v=202612231731"), fn: "live" },
-  actions: { load: () => import("./tabs/actions.js?v=202612231731"), fn: "actions" },
-  dash: { load: () => import("./tabs/dash.js?v=202612231731"), fn: "dash" },
-  mine: { load: () => import("./tabs/mine.js?v=202612231731"), fn: "mine" },
-  train: { load: () => import("./tabs/train.js?v=202612231731"), fn: "train" },
-  requests: { load: () => import("./tabs/requests.js?v=202612231731"), fn: "requests" },
-  daily: { load: () => import("./tabs/daily.js?v=202612231731"), fn: "daily" },
-  meet: { load: () => import("./tabs/meet.js?v=202612231731"), fn: "meet" },
-  weekly: { load: () => import("./tabs/weekly.js?v=202612231731"), fn: "weekly" },
-  recruit: { load: () => import("./tabs/recruit.js?v=202612231731"), fn: "recruit" },
-  upload: { load: () => import("./tabs/upload.js?v=202612231731"), fn: "upload" },
-  sum: { load: () => import("./tabs/sum.js?v=202612231731"), fn: "sum" },
-  trainees: { load: () => import("./tabs/trainees.js?v=202612231731"), fn: "trainees" },
-  pay: { load: () => import("./tabs/pay.js?v=202612231731"), fn: "pay" },
-  emp: { load: () => import("./tabs/emp.js?v=202612231731"), fn: "emp" },
-  content: { load: () => import("./tabs/content.js?v=202612231731"), fn: "content" },
-  set: { load: () => import("./tabs/settings.js?v=202612231731"), fn: "settings" },
+  empdata: { load: () => import("./tabs/empdata.js?v=202612231738"), fn: "empdata" },
+  com: { load: () => import("./tabs/com.js?v=202612231738"), fn: "com" },
+  mycom: { load: () => import("./tabs/mycom.js?v=202612231738"), fn: "mycom" },
+  leads: { load: () => import("./tabs/shared-crm-leads.js?v=202612231738"), fn: "leads" },
+  crm: { load: () => import("./tabs/crm.js?v=202612231738"), fn: "crm" },
+  org: { load: () => import("./tabs/org.js?v=202612231738"), fn: "org" },
+  tasks: { load: () => import("./tabs/tasks.js?v=202612231738"), fn: "tasks" },
+  reports: { load: () => import("./tabs/reports.js?v=202612231738"), fn: "reports" },
+  home: { load: () => import("./tabs/home.js?v=202612231738"), fn: "home" },
+  inbox: { load: () => import("./tabs/inbox.js?v=202612231738"), fn: "inbox" },
+  field: { load: () => import("./tabs/field.js?v=202612231738"), fn: "field" },
+  live: { load: () => import("./tabs/live.js?v=202612231738"), fn: "live" },
+  actions: { load: () => import("./tabs/actions.js?v=202612231738"), fn: "actions" },
+  dash: { load: () => import("./tabs/dash.js?v=202612231738"), fn: "dash" },
+  mine: { load: () => import("./tabs/mine.js?v=202612231738"), fn: "mine" },
+  train: { load: () => import("./tabs/train.js?v=202612231738"), fn: "train" },
+  requests: { load: () => import("./tabs/requests.js?v=202612231738"), fn: "requests" },
+  daily: { load: () => import("./tabs/daily.js?v=202612231738"), fn: "daily" },
+  meet: { load: () => import("./tabs/meet.js?v=202612231738"), fn: "meet" },
+  weekly: { load: () => import("./tabs/weekly.js?v=202612231738"), fn: "weekly" },
+  recruit: { load: () => import("./tabs/recruit.js?v=202612231738"), fn: "recruit" },
+  upload: { load: () => import("./tabs/upload.js?v=202612231738"), fn: "upload" },
+  sum: { load: () => import("./tabs/sum.js?v=202612231738"), fn: "sum" },
+  trainees: { load: () => import("./tabs/trainees.js?v=202612231738"), fn: "trainees" },
+  pay: { load: () => import("./tabs/pay.js?v=202612231738"), fn: "pay" },
+  emp: { load: () => import("./tabs/emp.js?v=202612231738"), fn: "emp" },
+  content: { load: () => import("./tabs/content.js?v=202612231738"), fn: "content" },
+  set: { load: () => import("./tabs/settings.js?v=202612231738"), fn: "settings" },
 };
 const viewMod = (t) => (MODP[t] ||= VIEWS[t].load());
 function loadTab(t) {
@@ -1017,7 +1018,7 @@ document.addEventListener("click", async (ev) => {
       freelance: [`${who} فريلانس؟`, "هيتشال من الحضور والغياب والمرتبات، وحسابه يفضل شغال: يستلم ليدز ويشوف عمولاته ومهامه.", "أيوه فريلانس", false],
       exempt: [`${who} معفى من البصمة؟`, "مش هيتحسب عليه غياب ولا تأخير، وبيفضل في المرتبات عادي.", "أيوه معفى", false] }[choice];
     if (!Q || !(await ask(...Q))) return;
-    act(async () => { await db.markNoPunch(code, choice); ST.NOPUNCH = await db.noPunch().catch(() => null); }, { left: "اتعلّم إنه ساب الشغل", freelance: "اتعلّم فريلانس", exempt: "اتعلّم معفى من البصمة" }[choice], true);
+    act(async () => { await db.markNoPunch(code, choice, choice === "left" ? ((ST.NOPUNCH || []).find((x) => x.code === code)?.last_punch || "").slice(0, 10) || null : null); ST.NOPUNCH = await db.noPunch().catch(() => null); }, { left: "اتعلّم إنه ساب الشغل", freelance: "اتعلّم فريلانس", exempt: "اتعلّم معفى من البصمة" }[choice], true);
     return;
   }
   if (d.devdel) { if (await ask("تشيل الجهاز ده من البوابة؟", d.devdel, "شيله", true)) { try { await db.deviceRemove(d.devdel); ST.DEV = await db.deviceStatus(); toast("اتشال الجهاز"); } catch (e) { toast(errMsg(e), true); } render(); } return; }
@@ -1177,6 +1178,13 @@ document.addEventListener("click", async (ev) => {
     const todo = ST.S.employees.filter((e) => !e.nameEnRaw && e.nameAr?.trim());
     if (!todo.length) { toast("كل الأسماء ليها إنجليزي"); return; }
     act(async () => { for (const e of todo) await db.updateEmployeeRow(e.code, { nameEn: toEnglish(e.nameAr) }); }, `اتملّى ${todo.length} اسم. راجعهم وعدّل اللي مش عاجبك`);
+    return;
+  }
+  if (d.linklead) {
+    const boss = d.linklead, loose = ST.ORG.people.filter((p) => p.position === "lead" && p.reports !== boss);
+    if (!loose.length) return;
+    if (!(await ask(`نربط ${loose.length} مدير فريق بـ ${nameOf(boss)}؟`, "طلباتهم (أذونات وإجازات) هتروح له، وهو هيشوف فرقهم."))) return;
+    await orgAct(async () => { for (const p of loose) await db.setReportsTo(p.code, boss); }, `اتربط ${loose.length} مدير فريق`);
     return;
   }
   if (d.appdel) {

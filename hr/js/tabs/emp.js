@@ -1,5 +1,5 @@
 // Split from the old single app.js. State lives in state.js (ST); shared helpers live in core.js.
-import { DAYS, toMin, dur, monthDays, createEngine, readExport } from "../engine.js?v=202612231731";
+import { DAYS, toMin, dur, monthDays, createEngine, readExport } from "../engine.js?v=202612231738";
 import { ST } from "../state.js";
 import { N0, esc, icon, opts, today } from "../core.js";
 import { empOpts, fmtDate, has } from "./common.js";
@@ -13,6 +13,26 @@ export function emp() {
   if (ST.empFilter === "noteam") list = list.filter((e) => !has(e.teamId));
   if (ST.empFilter === "freelance") list = list.filter((e) => e.freelance);
   if (ST.empFilter === "left") list = list.filter((e) => e.active === false);
+  const THEAD = `<thead><tr><th>الكود</th><th>الاسم</th><th>الاسم بالإنجليزي</th><th>الفريق</th><th>الوظيفة</th><th>حضور خاص</th><th>انصراف خاص</th><th>يوم راحة</th><th>مرفوع عنه البصمة</th><th>بصمة موبايل</th><th>شغال</th><th>نوع الشغل</th><th>تاريخ التعيين</th><th>الخبرة</th><th>الاسم بالكامل (للبنك)</th><th>الراتب</th><th>رقم الحساب</th><th>طريقة الصرف</th></tr></thead>`;
+  const rowsOf = (arr) => arr.map((e) => { const c = esc(e.code); return `<tr class="${!e.name?.trim() ? "missing-name" : ""}${e.active === false ? " off" : ""}"><td>${c}</td>
+    <td><input type="text" data-e="${c}" data-f="name" value="${esc(e.nameAr ?? e.name)}" style="width:160px"></td>
+    <td><input type="text" dir="ltr" data-e="${c}" data-f="nameEn" value="${esc(e.nameEnRaw)}" placeholder="${esc(toEnglish(e.nameAr ?? e.name))}" maxlength="80" style="width:160px" aria-label="الاسم بالإنجليزي"></td>
+    <td><select data-e="${c}" data-f="teamId">${teamOpts(e.teamId)}</select></td>
+    <td><input type="text" data-e="${c}" data-f="job" value="${esc(e.job)}" style="width:110px"></td>
+    <td><input type="time" data-e="${c}" data-f="in" value="${esc(e.in)}"></td><td><input type="time" data-e="${c}" data-f="out" value="${esc(e.out)}"></td>
+    <td><select data-e="${c}" data-f="off">${opts(DAYS.map((d, i) => [i, d]), e.off, "لا يوجد")}</select></td>
+    <td class="num"><input type="checkbox" data-e="${c}" data-f="exempt"${e.exempt ? " checked" : ""} aria-label="مرفوع عنه البصمة"></td>
+    <td class="num"><input type="checkbox" data-e="${c}" data-f="mobilePunch"${e.mobilePunch ? " checked" : ""} aria-label="بصمة موبايل"></td>
+    <td class="num"><input type="checkbox" data-e="${c}" data-f="active"${e.active !== false ? " checked" : ""} aria-label="شغال">${e.active === false ? `<label class="note">آخر يوم شغل<input type="date" data-e="${c}" data-f="leftOn" value="${esc(e.leftOn || "")}"></label>` : ""}</td>
+    <td><select data-e="${c}" data-f="workType" aria-label="نوع الشغل">${opts([["staff", "موظف"], ["freelance", "فريلانس"]], e.workType)}</select></td>
+    <td><input type="date" data-e="${c}" data-f="hireDate" value="${esc(e.hireDate)}"></td>
+    <td><select data-e="${c}" data-f="experience">${opts([["experienced", "خبرة"], ["fresh", "بدون خبرة"]], e.experience, "-")}</select></td>
+    <td><input type="text" data-e="${c}" data-f="fullName" value="${esc(e.fullName)}" style="width:190px"></td>
+    <td><input type="number" data-e="${c}" data-f="salary" value="${esc(e.salary || "")}" style="width:90px"></td>
+    <td><input type="text" dir="ltr" data-e="${c}" data-f="account" value="${esc(e.account)}" style="width:110px"></td>
+    <td><select data-e="${c}" data-f="pay">${opts([["bank", "بنك"], ["cash", "نقدي"]], e.pay)}</select></td></tr>`; }).join("");
+  // people marked not working sit in their own table below (unless the filter already shows them)
+  const gone = ST.empFilter ? [] : list.filter((e) => e.active === false), shown = ST.empFilter ? list : list.filter((e) => e.active !== false);
   const teamOpts = (sel) => opts(ST.S.teams.map((t) => [t.id, t.name]), sel, "بدون فريق");
   return `<div class="row"><label class="row field-inline">عرض <select id="empFilter">${opts([["nameless", "بدون اسم"], ["exempt", "مرفوع عنهم البصمة"], ["noteam", "بدون فريق"], ["freelance", "فريلانس"], ["left", "سابوا الشغل"]], ST.empFilter, "كل الموظفين")}</select></label>
   <p class="note">أي تعديل بيتحفظ على طول. الفرق ومديرينها بتتعدل من (الإعدادات والفرق).</p></div>
@@ -24,25 +44,11 @@ export function emp() {
     <div class="row"><button class="btn" type="button" id="empFillHire">${icon("calendar-event")}املا تاريخ الالتحاق من أول بصمة (${ST.S.employees.filter((e) => !e.hireDate && e.active !== false).length})</button>
       <span class="note">بيملي الفاضي بس، ولو عايز تغير تاريخ اكتبه في خانة تاريخ التعيين في الجدول.</span></div>
     ${empImport()}</div>
-  <div class="tbl"><table><thead><tr><th>الكود</th><th>الاسم</th><th>الاسم بالإنجليزي</th><th>الفريق</th><th>الوظيفة</th><th>حضور خاص</th><th>انصراف خاص</th><th>يوم راحة</th><th>مرفوع عنه البصمة</th><th>بصمة موبايل</th><th>شغال</th><th>نوع الشغل</th><th>تاريخ التعيين</th><th>الخبرة</th><th>الاسم بالكامل (للبنك)</th><th>الراتب</th><th>رقم الحساب</th><th>طريقة الصرف</th></tr></thead><tbody>
-  ${list.map((e) => { const c = esc(e.code); return `<tr class="${!e.name?.trim() ? "missing-name" : ""}${e.active === false ? " off" : ""}"><td>${c}</td>
-    <td><input type="text" data-e="${c}" data-f="name" value="${esc(e.nameAr ?? e.name)}" style="width:160px"></td>
-    <td><input type="text" dir="ltr" data-e="${c}" data-f="nameEn" value="${esc(e.nameEnRaw)}" placeholder="${esc(toEnglish(e.nameAr ?? e.name))}" maxlength="80" style="width:160px" aria-label="الاسم بالإنجليزي"></td>
-    <td><select data-e="${c}" data-f="teamId">${teamOpts(e.teamId)}</select></td>
-    <td><input type="text" data-e="${c}" data-f="job" value="${esc(e.job)}" style="width:110px"></td>
-    <td><input type="time" data-e="${c}" data-f="in" value="${esc(e.in)}"></td><td><input type="time" data-e="${c}" data-f="out" value="${esc(e.out)}"></td>
-    <td><select data-e="${c}" data-f="off">${opts(DAYS.map((d, i) => [i, d]), e.off, "لا يوجد")}</select></td>
-    <td class="num"><input type="checkbox" data-e="${c}" data-f="exempt"${e.exempt ? " checked" : ""} aria-label="مرفوع عنه البصمة"></td>
-    <td class="num"><input type="checkbox" data-e="${c}" data-f="mobilePunch"${e.mobilePunch ? " checked" : ""} aria-label="بصمة موبايل"></td>
-    <td class="num"><input type="checkbox" data-e="${c}" data-f="active"${e.active !== false ? " checked" : ""} aria-label="شغال">${e.active === false && e.leftOn ? `<div class="note">من ${fmtDate(e.leftOn)}</div>` : ""}</td>
-    <td><select data-e="${c}" data-f="workType" aria-label="نوع الشغل">${opts([["staff", "موظف"], ["freelance", "فريلانس"]], e.workType)}</select></td>
-    <td><input type="date" data-e="${c}" data-f="hireDate" value="${esc(e.hireDate)}"></td>
-    <td><select data-e="${c}" data-f="experience">${opts([["experienced", "خبرة"], ["fresh", "بدون خبرة"]], e.experience, "-")}</select></td>
-    <td><input type="text" data-e="${c}" data-f="fullName" value="${esc(e.fullName)}" style="width:190px"></td>
-    <td><input type="number" data-e="${c}" data-f="salary" value="${esc(e.salary || "")}" style="width:90px"></td>
-    <td><input type="text" dir="ltr" data-e="${c}" data-f="account" value="${esc(e.account)}" style="width:110px"></td>
-    <td><select data-e="${c}" data-f="pay">${opts([["bank", "بنك"], ["cash", "نقدي"]], e.pay)}</select></td></tr>`; }).join("")}
+  <div class="tbl"><table>${THEAD}<tbody>
+  ${rowsOf(shown)}
   </tbody></table></div>
+  ${gone.length ? `<div class="card" id="empGone"><h2>${icon("user")}مش شغالين (${gone.length})</h2><p class="note">اللي متعلم عليهم (شغال = لا). لو عايز ترجّع حد، علّم له (شغال) من الجدول ده.</p>
+  <div class="tbl"><table>${THEAD}<tbody>${rowsOf(gone)}</tbody></table></div></div>` : ""}
   <div class="card${ST.HIRE ? " hiring" : ""}" id="empCard"><h2>${icon("plus")}${ST.HIRE ? `تعيين ${esc(ST.HIRE.name)} من طلبات التوظيف` : "إضافة موظف"}</h2>
     ${ST.HIRE ? `<p class="note">الدرجة المبدئية ${ST.HIRE.auto ?? "-"} من 100 · المقابلة ${ST.HIRE.interview ?? "-"} من 90 · ${esc(ST.HIRE.decision)}. اكتب كود البصمة بتاعه وكمل الباقي. <button class="btn sm" data-hirecancel="1">إلغاء</button></p>` : ""}
     <form class="add" id="empForm">${ST.HIRE ? `<input type="hidden" name="app" value="${esc(ST.HIRE.id)}">` : ""}

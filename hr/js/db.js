@@ -1,8 +1,8 @@
 // Neon Auth + Neon Data API. Every read and write goes through row level
 // security in neon/schema.sql; the UI only hides what the database refuses.
-import { createClient, SupabaseAuthAdapter } from "./vendor/neon.js?v=202612231731";
-import { NEON_AUTH_URL, NEON_DATA_API_URL } from "./config.js?v=202612231731";
-import { isEn } from "./i18n.js?v=202612231731";
+import { createClient, SupabaseAuthAdapter } from "./vendor/neon.js?v=202612231738";
+import { NEON_AUTH_URL, NEON_DATA_API_URL } from "./config.js?v=202612231738";
+import { isEn } from "./i18n.js?v=202612231738";
 import { toEnglish } from "./names.js";
 
 export const configured = Boolean(NEON_AUTH_URL && NEON_DATA_API_URL);
@@ -326,7 +326,7 @@ export async function load(ym, R = {}, only = "") {
 // ---------------------------------------------------------------- writes
 
 const EMP_COLS = { name: "name", nameEn: "name_en", fullName: "full_name", device: "device_name", teamId: "team_id", job: "job", dept: "dept",
-  in: "shift_in", out: "shift_out", off: "off_day", exempt: "exempt", active: "active", hireDate: "hire_date", experience: "experience", workType: "work_type", mobilePunch: "mobile_punch" };
+  in: "shift_in", out: "shift_out", off: "off_day", exempt: "exempt", active: "active", hireDate: "hire_date", experience: "experience", workType: "work_type", mobilePunch: "mobile_punch", leftOn: "left_on" };
 const PAY_COLS = { salary: "salary", account: "account", pay: "pay_method" };
 
 // ---------------------------------------------------------------- punching from the phone (neon/021_mobile_punch.sql)
@@ -396,10 +396,10 @@ export async function noPunch(days = 14) {
   try { return check(await client.rpc("hr_no_punch", { p_days: days })) || []; } catch (e) { if (missing(e)) return null; throw e; }
 }
 // One of the three choices for someone who stopped punching, in a single update.
-const NO_PUNCH = { left: () => ({ active: false, left_on: new Date().toISOString().slice(0, 10) }), freelance: () => ({ work_type: "freelance", exempt: true }), exempt: () => ({ exempt: true }) };
-export async function markNoPunch(code, choice) {
+const NO_PUNCH = { left: (day) => ({ active: false, left_on: day || new Date().toISOString().slice(0, 10) }), freelance: () => ({ work_type: "freelance", exempt: true }), exempt: () => ({ exempt: true }) };
+export async function markNoPunch(code, choice, lastDay) {
   if (!NO_PUNCH[choice]) throw new Error("bad choice");
-  check(await client.from("employees").update(NO_PUNCH[choice]()).eq("code", code));
+  check(await client.from("employees").update(NO_PUNCH[choice](lastDay)).eq("code", code));
 }
 
 export async function updateEmployee(code, field, value) {

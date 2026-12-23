@@ -23,12 +23,13 @@ export function pay(ym) {
     <div class="kpi"><span>إجمالي الاستحقاقات</span><b>${money(T(all, "earn"))}</b></div>
     <div class="kpi bad"><span>إجمالي الاستقطاعات</span><b>${money(T(all, "ded"))}</b></div></div>
   ${nos.length ? `<div class="banner">فيه ${nos.length} موظف مش ظاهرين في الكشف لأن مرتبهم لسه مش متسجل (${nos.slice(0, 5).map((e) => esc(empName(e))).join("، ")}${nos.length > 5 ? "…" : ""}). <button class="btn" data-payf="nosal">اعرضهم واكتب المرتب</button></div>` : ""}
+  ${(() => { const gone = (ST.NOPUNCH || []).filter((x) => all.some((r) => r.e.code === x.code)); return gone.length ? `<div class="banner">فيه ${gone.length} موظف ظاهرين في الكشف وما بصموش من 14 يوم (${gone.slice(0, 5).map((x) => esc(x.name || x.code)).join("، ")}${gone.length > 5 ? "…" : ""}). لو سابوا الشغل علّمهم من هناك. <button class="btn" data-go="upload">افتح المراجعة</button></div>` : ""; })()}
   ${noAcc ? `<div class="banner">فيه ${noAcc} موظف طريقة صرفهم بنك ومالهمش رقم حساب. <button class="btn" data-payf="noacc">اعرضهم</button></div>` : ""}
   <div class="row"><label class="row field-inline">عرض <select id="payFilter">${opts([["bank", "تحويل بنكي"], ["cash", "نقدي"], ["noacc", "بنك من غير رقم حساب"], ["nosal", "من غير مرتب"], ["diff", "أيام الخصم مختلفة عن الحضور"]], ST.payFilter, "الكل")}</select></label>
     <span class="spacer"></span><button class="btn" id="exportPay">كشف المرتبات CSV</button><button class="btn" id="exportBank">ملف التحويل البنكي CSV</button><button class="btn" id="exportCash">كشف النقدي CSV</button></div>
   <p class="note">سعر اليوم = الراتب ÷ ${ST.E.st.workDays}. أيام الخصم المعتمدة من كشف المرتبات، ولو فاضية بتتحسب من الحضور. الصافي بيتقرب لأقرب 5 جنيه.</p>
   <div class="tbl"><table><thead><tr><th>الكود</th><th>الاسم</th><th>الوظيفة</th><th>الراتب</th><th>سعر اليوم</th><th>عمولات</th><th>مردودات</th><th>الاستحقاقات</th><th>أيام الخصم المعتمدة</th><th>خصم التأخير</th><th>خصم مبلغ ثابت</th><th>خصومات إدارية</th><th>خصومات الأيام</th><th>تطبيق اللائحة</th><th>سلف</th><th>جزاءات / منح النظام</th><th>الاستقطاعات</th><th>الصافي</th><th>طريقة الصرف</th><th>رقم الحساب</th><th>ملاحظة</th></tr></thead><tbody>
-  ${rows.map((r) => { const c = esc(r.e.code), diff = r.appr != null && Math.abs(r.appr - r.s.ddays) > 0.001; return `<tr><td>${c}</td><td>${esc(empName(r.e))}</td><td>${esc(r.e.job)}</td>
+  ${rows.map((r) => { const c = esc(r.e.code), diff = r.appr != null && Math.abs(r.appr - r.s.ddays) > 0.001; return `<tr><td>${c}</td><td>${esc(empName(r.e))}${r.leaveF < 1 ? `<div class="note">آخر يوم شغل ${esc(r.e.leftOn)}، مرتب بالنسبة</div>` : ""}</td><td>${esc(r.e.job)}</td>
     <td><input type="number" style="width:90px" data-e="${c}" data-f="salary" value="${esc(r.sal || "")}"></td><td class="num">${n2(r.rate)}</td><td>${inp(r, "commission")}</td><td>${inp(r, "ret")}</td><td class="num"><b>${money(r.earn)}</b></td>
     <td>${inp(r, "approvedDays", 70)}<div class="note">الحضور: ${n2(r.s.ddays)}${diff ? ' <span class="pill p-warn">مختلف</span>' : ""}</div></td>
     <td class="num">${money(r.late)}</td><td>${inp(r, "lateAmt")}</td><td>${inp(r, "adminDed")}</td><td>${inp(r, "daysDed")}</td><td>${inp(r, "regDed")}</td><td>${inp(r, "advance")}</td>
@@ -54,7 +55,7 @@ function howCalc() {
     ["خصم الحضور (بالجنيه)", "أيام الخصم × سعر اليوم. لو كتبت (أيام الخصم المعتمدة) بتتحسب بيها بدل أيام النظام. ولو كتبت (خصم مبلغ ثابت) بيتاخد المبلغ ده بدل الحساب كله."],
     ["الاستقطاعات", "خصم الحضور + خصومات إدارية + خصومات الأيام + تطبيق اللائحة + السلف + الجزاءات المعتمدة. الجزاءات في الشهر لها حد أقصى " + n2(st.maxPenaltyDays) + " يوم من المرتب."],
     ["الصافي", "الاستحقاقات − الاستقطاعات، وبيتقرب لأقرب 5 جنيه (مثلا 7,203 تبقى 7,205)."],
-    ["اللي سابوا الشغل", "الموظف اللي اتعلّم إنه ساب الشغل بيفضل في كشف الشهر اللي سابه فيه، ويختفي من الشهر اللي بعده. حاليا المرتب بيتحسب كامل في شهر الترك، وأي أيام بعد الترك بتتحسب غياب. عدّل (أيام الخصم المعتمدة) أو اكتب (خصومات الأيام) يدويا للموظف ده."],
+    ["اللي سابوا الشغل", "الموظف اللي اتعلّم إنه ساب الشغل بيفضل في كشف الشهر اللي سابه فيه ويختفي من اللي بعده. في شهر الترك المرتب بيتحسب بنسبة الأيام لحد (آخر يوم شغل) ÷ أيام الشهر، والأيام بعده مش بتتحسب غياب. آخر يوم الشغل بيتسجل من آخر بصمة، وتقدر تعدله من صفحة الموظفين."],
     ["بدون مرتب", "الموظف اللي مرتبه صفر مش بيظهر في الكشف لحد ما تكتب مرتبه (التنبيه فوق الجدول بيعرضهم)."],
   ];
   return fold("file-text", "إزاي بيتحسب الراتب", `<div class="tbl flat"><table><tbody>${rows.map(([a, b]) => `<tr><th>${esc(a)}</th><td class="wrap">${esc(b)}</td></tr>`).join("")}</tbody></table></div>
