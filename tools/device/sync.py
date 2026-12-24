@@ -89,8 +89,9 @@ def connect_db(url):
     return psycopg.connect(url, autocommit=True, connect_timeout=20, **extra)
 
 
-def run(c, read=read_device, db_connect=connect_db):
-    last = load_state()
+def run(c, read=read_device, db_connect=connect_db, full=False):
+    # full: send everything the device holds once (the portal keeps the last 45 days), e.g. after adding employees
+    last = None if full else load_state()
     db = db_connect(c["url"])
     try:
         try:
@@ -125,7 +126,7 @@ def run(c, read=read_device, db_connect=connect_db):
 if __name__ == "__main__":
     setup_logging()
     try:
-        run(load_config())
+        run(load_config(), full="--full" in sys.argv)
     except SystemExit:
         raise
     except Exception:
