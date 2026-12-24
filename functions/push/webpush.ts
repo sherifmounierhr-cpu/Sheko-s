@@ -39,6 +39,14 @@ export function encrypt(payload: Buffer, p256dh: string, auth: string, saltIn?: 
   return Buffer.concat([salt, rs, Buffer.from([asPub.length]), asPub, data]);
 }
 
+// Only the browser push services may be sent to (the same list as hr_push_endpoint_ok in neon/035).
+// A phone's address is chosen by the browser, but it is stored by the employee's own request, so it is checked here
+// again: no other host, no user name or password, no port, https only.
+const PUSH_HOSTS = [/^fcm\.googleapis\.com$/, /^updates\.push\.services\.mozilla\.com$/, /^([a-z0-9-]+\.)*push\.apple\.com$/, /^([a-z0-9-]+\.)*notify\.windows\.com$/];
+export function pushHostOk(u: URL) {
+  return u.protocol === "https:" && !u.username && !u.password && !u.port && PUSH_HOSTS.some((re) => re.test(u.hostname));
+}
+
 export type Sub = { endpoint: string; p256dh: string; auth: string };
 export type Vapid = { publicKey: string; privateKey: string; subject: string };
 
@@ -46,7 +54,7 @@ export type Vapid = { publicKey: string; privateKey: string; subject: string };
 export async function sendPush(sub: Sub, message: unknown, vapid: Vapid, opts: { ttl?: number } = {}): Promise<"ok" | "gone" | "fail"> {
   try {
     const url = new URL(sub.endpoint);
-    if (url.protocol !== "https:") return "gone";
+    if (!pushHostOk(url)) return "gone";
     const body = encrypt(Buffer.from(JSON.stringify(message)), sub.p256dh, sub.auth);
     const jwt = vapidJwt(url.origin, vapid.subject, vapid.publicKey, vapid.privateKey);
     const res = await fetch(sub.endpoint, {
@@ -60,7 +68,10 @@ export async function sendPush(sub: Sub, message: unknown, vapid: Vapid, opts: {
       },
       body,
       signal: AbortSignal.timeout(8000),
+      // never follow a redirect: it could point anywhere, including inside Neon's network
+      redirect: "manual",
     });
+    if (res.status >= 300 && res.status < 400) return "fail";
     if (res.status === 404 || res.status === 410) return "gone";
     return res.ok ? "ok" : "fail";
   } catch {
