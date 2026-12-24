@@ -1,7 +1,7 @@
 // Split from the old single app.js. State lives in state.js (ST); shared helpers live in core.js.
-import * as db from "../db.js?v=202612241403";
-import { LANG, LOCALE, setLang, startTranslation, tr, loadEnglish } from "../i18n.js?v=202612241403";
-import { scopeAs, scopeEval, scopeTodos, scopeLive, scopeCrm, decidesFor, bossesOf } from "../viewas.js?v=202612241403";
+import * as db from "../db.js?v=202612241421";
+import { LANG, LOCALE, setLang, startTranslation, tr, loadEnglish } from "../i18n.js?v=202612241421";
+import { scopeAs, scopeEval, scopeTodos, scopeLive, scopeCrm, decidesFor, bossesOf } from "../viewas.js?v=202612241421";
 import { ST } from "../state.js";
 import { CAPS, OPEN, empBy, esc, icon, nameOf, normAr, opts, posOf, render, unitById } from "../core.js";
 import { CATS, catName, empOpts, empty, fold, matchPill } from "./common.js";
@@ -208,7 +208,19 @@ export function org() {
     <div class="org-roots">${roots.map((u) => unitBox(u)).join("") || empty("sitemap", "لسه مفيش وحدات")}</div>
     ${loose.length ? `<section class="unit loose" aria-label="من غير وحدة"><header><span class="u-ic">${icon("help")}</span><h3>من غير وحدة</h3><span class="note">${loose.length} شخص</span></header><div class="u-members">${loose.map((p) => pchip(p)).join("")}</div></section>` : ""}
   </div>
+  ${salesMgrCard()}
   ${ST.R.admin ? templatesCard() : ""}`;
+}
+// each sales manager with the team managers under him and their teams (any number of sales managers, any number of teams each)
+function salesMgrCard() {
+  const mgrs = ST.ORG.people.filter((p) => p.position === "salesmgr"); if (!mgrs.length) return "";
+  const leads = ST.ORG.people.filter((p) => p.position === "lead"), headed = (c) => ST.ORG.units.filter((u) => u.head === c);
+  const size = (u) => ST.ORG.people.filter((p) => String(p.unit) === String(u.id)).length;
+  const row = (l) => { const us = headed(l.code), n = us.reduce((a, u) => a + size(u), 0); return `<li>${esc(l.name)}${us.length ? ` · ${us.map((u) => esc(u.name)).join("، ")} (${n} فرد)` : ' <span class="note">مش رئيس فريق لسه</span>'}</li>`; };
+  const loose = leads.filter((l) => !mgrs.some((m) => m.code === l.reports));
+  return `<div class="card"><h2>${icon("sitemap")}مديرو المبيعات وفرقهم</h2>
+    ${mgrs.map((m) => { const mine = leads.filter((l) => l.reports === m.code); return `<h3>${esc(m.name)} <span class="note">${mine.length} مدير فريق</span></h3><ul>${mine.map(row).join("") || '<li class="note">لسه مفيش مديرين فرق تابعين له</li>'}</ul>`; }).join("")}
+    ${loose.length ? `<h3>مش تابعين لمدير مبيعات <span class="note">${loose.length}</span></h3><ul>${loose.map(row).join("")}</ul><p class="note">افتح كل واحد واختار "مديره المباشر".</p>` : ""}</div>`;
 }
 // الإدارة: owners, the GM, department heads and admin staff, drawn as who reports to whom
 function adminSection() {
