@@ -1,6 +1,9 @@
 // The gate in front of the public job form. The form sends the answers (and the CV, if any) here together with a
 // Cloudflare Turnstile token. We check the token with Cloudflare, then call hr_apply / hr_apply_cv as the restricted
-// role hr_apply_gate (neon/030). Nothing else on the database can be reached from here.
+// role hr_apply_gate (neon/030), which can run only those functions (and hr_lead_capture, neon/035).
+// That limit holds for this code; it is a real boundary only once the function also LOGS IN as hr_apply_gate
+// (DATABASE_URL and DATABASE_URL_UNPOOLED set to that login, see docs/SECURITY-FIXES-2026-12.md). While it logs in
+// as the project owner, code that ran here (a bad dependency, say) could "reset role" and read everything.
 import { Pool } from "pg";
 import { attachDatabasePool } from "@neon/functions";
 
@@ -33,11 +36,16 @@ async function humanOk(token: string, ip: string | null) {
   return j.success === true && (!j.hostname || j.hostname === HOST);
 }
 
+let warned = false;
 async function asGate<T>(fn: (q: (sql: string, v?: any[]) => Promise<any[]>) => Promise<T>): Promise<T> {
   const client = await pool.connect();
   try {
     await client.query("begin");
     await client.query("set local role hr_apply_gate");
+    // fail closed: never run a query as anything but the gate role
+    const who = (await client.query("select current_user::text as cur, session_user::text as ses")).rows[0];
+    if (who?.cur !== "hr_apply_gate") throw new Error("not running as hr_apply_gate");
+    if (who.ses !== "hr_apply_gate" && !warned) { warned = true; console.warn(`applygate logs in as ${who.ses}, not hr_apply_gate: set DATABASE_URL to hr_apply_gate's own login`); }
     const out = await fn(async (sql, v = []) => (await client.query(sql, v)).rows);
     await client.query("commit");
     return out;

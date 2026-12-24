@@ -21,10 +21,15 @@ function cairoNow(d = new Date()) {
 
 export async function run(now = new Date()) {
   const client = await pool.connect();
-  const out = { people: 0, alerts: 0, sent: 0, gone: 0, failed: 0, restricted: true };
+  const out = { people: 0, alerts: 0, sent: 0, gone: 0, failed: 0 };
   try {
-    // from here on the connection can only run the hr_push_* functions
-    try { await client.query("set role hr_push"); } catch (e: any) { out.restricted = false; console.warn("could not switch to hr_push:", e.message); }
+    // from here on the connection can only run the hr_push_* functions. If the switch fails, nothing runs:
+    // carrying on would run the job as whatever login DATABASE_URL holds (by default the project owner).
+    await client.query("set role hr_push");
+    const who = (await client.query("select current_user::text as cur, session_user::text as ses")).rows[0];
+    if (who?.cur !== "hr_push") throw new Error(`not running as hr_push (${who?.cur})`);
+    // the login itself should be hr_push too (DATABASE_URL set to hr_push's own connection string; see docs/SECURITY-FIXES-2026-12.md)
+    if (who.ses !== "hr_push") console.warn(`push logs in as ${who.ses}, not hr_push: set DATABASE_URL and DATABASE_URL_UNPOOLED to hr_push's own login`);
     const q = async (text: string, values: any[] = []) => (await client.query(text, values)).rows;
 
     let keys = (await q("select * from hr_push_keys()"))[0];

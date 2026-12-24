@@ -9,6 +9,7 @@
 --   1. Commission permissions can no longer be handed out by a request that arrived without its user.
 --   2. A deal's tax and fee factor is shown only to people who can see commissions.
 --   3. A phone's push address must belong to a real push service (Google, Mozilla, Apple, Microsoft).
+--   4. The two Neon Functions get logins of their own (passwords are set by the owner, see the end of part 4).
 --   (more parts follow below)
 
 -- ================================================================ 1. commissions grant fails closed (finding 3)
@@ -195,3 +196,71 @@ grant execute on function hr_push_register(text, text, text, text) to authentica
 grant execute on function hr_push_audience() to hr_push;
 
 commit;
+
+-- ================================================================ 4. the functions' own logins (finding 1)
+--
+-- functions/applygate and functions/push connect with DATABASE_URL, which Neon fills in with the project
+-- owner's login (neondb_owner) unless it is set by hand. They then "set role" to hr_apply_gate / hr_push.
+-- That limits honest code only: code that runs inside a function could "reset role" and read every
+-- salary, ID number and CV. The fix is for each function to log in as its restricted role directly.
+--
+-- This part makes sure both roles exist with no extra powers and with a few safety limits. They stay
+-- unable to log in until the owner gives each a password (a password can't be kept in this repository).
+-- push now also stops when the switch to hr_push fails (it used to carry on as the owner).
+
+begin;
+
+do $$ begin
+  if not exists (select 1 from pg_roles where rolname = 'hr_apply_gate') then create role hr_apply_gate nologin; end if;
+  if not exists (select 1 from pg_roles where rolname = 'hr_push') then create role hr_push nologin; end if;
+end $$;
+-- they were made with "create role ... nologin", so they have no superuser, create-role, create-database,
+-- replication or bypass-RLS power; say so loudly if someone changed that
+do $$ begin
+  if exists (select 1 from pg_roles where rolname in ('hr_apply_gate', 'hr_push')
+               and (rolsuper or rolcreaterole or rolcreatedb or rolreplication or rolbypassrls)) then
+    raise exception 'hr_apply_gate / hr_push have extra powers: recreate them with create role ... nologin';
+  end if;
+end $$;
+alter role hr_apply_gate connection limit 10;
+alter role hr_push       connection limit 5;
+alter role hr_apply_gate set statement_timeout = '20s';
+alter role hr_push       set statement_timeout = '50s';
+alter role hr_apply_gate set idle_in_transaction_session_timeout = '30s';
+alter role hr_push       set idle_in_transaction_session_timeout = '30s';
+
+-- the schema and the functions they need (same as 027 and 030; repeated so this part stands on its own)
+grant usage on schema public to hr_apply_gate, hr_push;
+grant execute on function hr_apply(jsonb), hr_apply_cv(text, text, text, text, text) to hr_apply_gate;
+grant execute on function hr_push_keys(), hr_push_keys_set(text, text), hr_push_ping(), hr_push_settings(), hr_push_audience(),
+  hr_push_claim(text, date, text), hr_push_result(text, text) to hr_push;
+-- and nothing else: no table, no sequence
+do $$ declare r text; begin
+  foreach r in array array['hr_apply_gate', 'hr_push'] loop
+    execute format('revoke all on all tables in schema public from %I', r);
+    execute format('revoke all on all sequences in schema public from %I', r);
+  end loop;
+end $$;
+
+commit;
+
+-- AFTER running this file, the owner does these steps once (see docs/SECURITY-FIXES-2026-12.md):
+--
+--   a) In the Neon SQL Editor, give each login a password. Make each one long and random (at least 24 letters and
+--      digits; Neon refuses weak ones), keep them out of chats and out of this repository:
+--        alter role hr_apply_gate login password '<long random password 1>';
+--        alter role hr_push       login password '<long random password 2>';
+--      (Create them here in SQL, not in the Console's Roles page: a role made in the Console joins neon_superuser
+--      and could read every table.)
+--
+--   b) Build each connection string from the Console's Connect dialog (pooled host, database neondb), with the
+--      user and password swapped in, e.g.  postgresql://hr_push:<password 2>@<pooled host>/neondb?sslmode=require
+--      Deploy each function with BOTH variables set to its own string, so the owner's login is not handed to it:
+--        neon functions deploy applygate ... --env DATABASE_URL=<gate string> --env DATABASE_URL_UNPOOLED=<gate string>
+--        neon functions deploy push      ... --env DATABASE_URL=<push string> --env DATABASE_URL_UNPOOLED=<push string>
+--      The function logs say "logs in as neondb_owner" while this step is missing.
+--
+--   c) Once both work (a test application goes through; hr_push_status() shows a fresh last_run), take away the
+--      owner's switch into the two roles, which 027 and 033 added:
+--        revoke hr_apply_gate from neondb_owner;
+--        revoke hr_push from neondb_owner;
