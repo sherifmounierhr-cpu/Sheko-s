@@ -10,6 +10,7 @@
 --   2. A deal's tax and fee factor is shown only to people who can see commissions.
 --   3. A phone's push address must belong to a real push service (Google, Mozilla, Apple, Microsoft).
 --   4. The two Neon Functions get logins of their own (passwords are set by the owner, see the end of part 4).
+--   5. Mobile number, birth date and personal photo: only the managers who decide on that person (not see-only viewall).
 --   (more parts follow below)
 
 -- ================================================================ 1. commissions grant fails closed (finding 3)
@@ -264,3 +265,83 @@ commit;
 --      owner's switch into the two roles, which 027 and 033 added:
 --        revoke hr_apply_gate from neondb_owner;
 --        revoke hr_push from neondb_owner;
+
+-- ================================================================ 5. personal data for deciding managers only (finding 4)
+--
+-- neon/024 says the mobile number, date of birth and personal photo go to "every manager above the
+-- employee (the same people who decide on their requests)". The code used hr_manages(), which is also
+-- true for anyone holding the see-only permission `viewall`, so a viewall holder read them for the
+-- whole company. They now use hr_decides(), matching the text:
+--   * still see them: the admin, `emp_docs`, the employee themself, every manager above the employee,
+--     and `approveall`;
+--   * no longer: someone whose only reach is `viewall` (they still see everything else viewall shows).
+-- Birthdays on the home page follow the same rule. The ID number, ID card photos and religion were
+-- already limited to the admin, emp_docs and the person, and stay so.
+
+begin;
+
+-- same as neon/026_break_prayer.sql, with hr_decides
+create or replace function hr_profile_get(p_code text) returns jsonb
+language plpgsql stable security definer set search_path = public, pg_temp as $$
+declare r employee_private; docs boolean; self boolean; mgr boolean; got boolean;
+begin
+  perform hr_need_identity();
+  docs := hr_has('admin') or hr_has('emp_docs');
+  self := p_code is not null and p_code is not distinct from hr_my_code();
+  mgr := hr_decides(p_code);
+  if not (docs or self or mgr) then return null; end if;
+  select * into r from employee_private where code = p_code;
+  got := found;
+  return jsonb_build_object(
+    'code', p_code, 'saved', got, 'phone', r.phone, 'birth_date', r.birth_date, 'has_photo', coalesce(r.photo is not null, false),
+    'national_id', case when docs or self then r.national_id end,
+    'religion', case when docs or self then r.religion end,
+    'has_id_front', case when docs or self then coalesce(r.id_front is not null, false) end,
+    'has_id_back', case when docs or self then coalesce(r.id_back is not null, false) end,
+    'consented', coalesce(r.consent_at is not null, false), 'can_docs', docs, 'can_edit', docs or self);
+end $$;
+
+-- same as neon/024_employee_data.sql, with hr_decides
+create or replace function hr_profile_image(p_code text, p_kind text) returns text
+language plpgsql volatile security definer set search_path = public, pg_temp as $$
+declare docs boolean; self boolean; mgr boolean; v bytea;
+begin
+  perform hr_need_identity();
+  docs := hr_has('admin') or hr_has('emp_docs');
+  self := p_code is not null and p_code is not distinct from hr_my_code();
+  if p_kind = 'photo' then
+    mgr := hr_decides(p_code);
+    if not (docs or self or mgr) then raise exception 'not allowed'; end if;
+  elsif p_kind in ('id_front', 'id_back') then
+    if not (docs or self) then raise exception 'not allowed'; end if;
+  else raise exception 'bad kind';
+  end if;
+  select case p_kind when 'photo' then photo when 'id_front' then id_front else id_back end into v from employee_private where code = p_code;
+  if v is null then return null; end if;
+  if p_kind <> 'photo' and not self then
+    insert into profile_access_log (code, kind, by_code, by_user) values (p_code, p_kind, hr_my_code(), auth.user_id());
+  end if;
+  return replace(encode(v, 'base64'), E'\n', '');
+end $$;
+
+-- same as neon/024_employee_data.sql, with hr_decides
+create or replace function hr_birthdays(p_ahead int default 1) returns jsonb
+language plpgsql stable security definer set search_path = public, pg_temp as $$
+declare today date := (now() at time zone 'Africa/Cairo')::date; me text; mine date; team jsonb; ahead int := least(greatest(coalesce(p_ahead, 1), 0), 7);
+begin
+  perform hr_need_identity();
+  me := hr_my_code();
+  if me is not null then select birth_date into mine from employee_private where code = me; end if;
+  select coalesce(jsonb_agg(jsonb_build_object('code', x.code, 'name', x.name, 'days', x.days, 'date', x.nxt) order by x.days, x.name), '[]'::jsonb) into team
+    from (select e.code, coalesce(nullif(e.name, ''), e.code) as name, hr_next_birthday(p.birth_date, today) as nxt,
+                 hr_next_birthday(p.birth_date, today) - today as days
+            from employees e join employee_private p on p.code = e.code
+           where coalesce(e.active, true) and p.birth_date is not null and e.code is distinct from me and hr_decides(e.code)) x
+   where x.days between 0 and ahead;
+  return jsonb_build_object('today', today, 'me', coalesce(mine is not null and hr_next_birthday(mine, today) = today, false), 'team', team);
+end $$;
+
+revoke all on function hr_profile_get(text), hr_profile_image(text, text), hr_birthdays(int) from public;
+grant execute on function hr_profile_get(text), hr_profile_image(text, text), hr_birthdays(int) to authenticated;
+
+commit;
