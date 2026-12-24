@@ -7,6 +7,7 @@
 -- What changes for staff and managers, and the deployment order, are in docs/SECURITY-FIXES-2026-12.md.
 --
 --   1. Commission permissions can no longer be handed out by a request that arrived without its user.
+--   2. A deal's tax and fee factor is shown only to people who can see commissions.
 --   (more parts follow below)
 
 -- ================================================================ 1. commissions grant fails closed (finding 3)
@@ -113,5 +114,23 @@ end $$;
 
 revoke all on function hr_com_grant(text, text, boolean), hr_com_role_guard(), hr_com_section_guard(), hr_com_cancel_guard(), hr_survey_guard() from public;
 grant execute on function hr_com_grant(text, text, boolean) to authenticated;
+
+commit;
+
+-- ================================================================ 2. deal factor only for commissions readers (finding 6)
+--
+-- hr_com_factor(deal) was open to every login and returned each deal's VAT, withholding and fee
+-- factor. It now answers only people with `commissions` or `commissions_view` (and the SQL Editor);
+-- anyone else gets null. The portal works the factor out on screen itself (hr/js/tabs/com.js).
+
+begin;
+
+create or replace function hr_com_factor(p_deal bigint) returns numeric
+language sql stable security definer set search_path = public, pg_temp as $$
+  select (case when d.vat_incl then 1 / (1 + s.vat) else 1 end) * (1 - case when d.wht_on then s.wht else 0 end) * (1 - d.admin_fee)
+  from com_deals d cross join com_settings s where d.id = p_deal and s.id = 1 and (hr_com_read() or hr_sql_editor())
+$$;
+revoke all on function hr_com_factor(bigint) from public;
+grant execute on function hr_com_factor(bigint) to authenticated;
 
 commit;
