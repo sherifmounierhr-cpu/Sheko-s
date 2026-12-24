@@ -11,7 +11,7 @@
 --   3. A phone's push address must belong to a real push service (Google, Mozilla, Apple, Microsoft).
 --   4. The two Neon Functions get logins of their own (passwords are set by the owner, see the end of part 4).
 --   5. Mobile number, birth date and personal photo: only the managers who decide on that person (not see-only viewall).
---   (more parts follow below)
+--   6. The landing-page lead form: checks on what is sent, a much lower limit without a captcha, and a captcha gate.
 
 -- ================================================================ 1. commissions grant fails closed (finding 3)
 --
@@ -345,3 +345,100 @@ revoke all on function hr_profile_get(text), hr_profile_image(text, text), hr_bi
 grant execute on function hr_profile_get(text), hr_profile_image(text, text), hr_birthdays(int) to authenticated;
 
 commit;
+
+-- ================================================================ 6. landing-page leads (finding 5)
+--
+-- hr_lead_capture is open to visitors with no login and no captcha; a script could add 300 fake leads an
+-- hour and ping the distributors. The job form already goes through a Turnstile gate (functions/applygate);
+-- that gate now has a /lead route too, but the landing pages live outside this repository and still call
+-- the Data API directly, so the public door can't be closed yet. Until it is:
+--   * basic checks: a real-looking name (2 to 80 characters, at least one letter, no links or < >), a phone of
+--     10 to 15 digits that isn't one digit repeated, no links in the message, and a hidden "website" field that
+--     people leave empty (if a bot fills it, the answer is "ok" and nothing is saved);
+--   * straight from the browser (role anonymous): at most 60 new leads an hour and 20 in any 10 minutes
+--     (the owner can change both, see below). Through the gate: 300 an hour, as before.
+--   * a lead from the same phone again still just adds a note (once per 10 minutes), as in 029.
+-- To change the limits without a new file (SQL Editor), e.g. for a big campaign day:
+--   update settings set data = data || '{"leadAnonPerHour": 120, "leadAnonPer10Min": 40}' where id = 1;
+-- The lock (closing the public door) is at the end of this part, commented out: run it only after every
+-- landing page sends its leads through the gate.
+
+begin;
+
+create or replace function hr_lead_capture(p jsonb)
+returns text language plpgsql security definer set search_path = public, pg_temp as $$
+declare ph text; nm text; msg text; pid int; lid bigint; camp text; l crm_leads;
+        via text := coalesce(nullif(nullif(current_setting('role', true), ''), 'none'), session_user::text);
+        st jsonb := coalesce((select data from settings where id = 1), '{}');
+        per_hour int; per_10 int;
+begin
+  if p is null or jsonb_typeof(p) <> 'object' or length(p::text) > 4000 then raise exception 'bad form'; end if;
+  -- the hidden field a person never fills in
+  if coalesce(btrim(p->>'website'), '') <> '' then return 'ok'; end if;
+  ph := hr_phone(p->>'phone'); nm := left(btrim(regexp_replace(coalesce(p->>'name', ''), '\s+', ' ', 'g')), 120);
+  msg := nullif(btrim(coalesce(p->>'message', '')), '');
+  if ph !~ '^[0-9]{10,15}$' or ph ~ '^(.)\1+$' then raise exception 'bad phone'; end if;
+  if nm = '' then raise exception 'name required'; end if;
+  -- "a letter" without depending on the database locale: something is left once digits, spaces and ASCII signs are removed
+  if length(nm) not between 2 and 80 or translate(nm, E'0123456789 \t.,;:!?@#%&*()_+=-/\\|"''`~^$<>{}[]', '') = '' or nm ~* '(https?:|www\.|://|[<>]|\.(com|net|org|ru|xyz|top|io)\M)' then
+    raise exception 'bad name';
+  end if;
+  if msg ~* '(https?:|www\.|://|<[a-z/])' then raise exception 'bad message'; end if;
+  perform pg_advisory_xact_lock(hashtext('hr_lead_capture'));
+  select id into pid from crm_projects where name = btrim(coalesce(p->>'project', '')) and active;
+  camp := left(concat_ws(' / ', nullif(btrim(coalesce(p->>'campaign', '')), ''), nullif(btrim(coalesce(p->>'utm_source', '')), ''),
+                         nullif(btrim(coalesce(p->>'utm_campaign', '')), ''), nullif(btrim(coalesce(p->>'page', '')), '')), 120);
+  select * into l from crm_leads where phone = ph and stage not in ('won', 'lost');
+  if l.id is not null then
+    -- the same person pressing the button again: one note and one ping per 10 minutes
+    if exists (select 1 from crm_activities where lead_id = l.id and kind = 'system'
+                 and note like 'سجّل تاني%' and at > now() - interval '10 minutes') then
+      return 'ok';
+    end if;
+    insert into crm_activities (lead_id, kind, note) values (l.id, 'system', left('سجّل تاني من صفحة الإنزال' || coalesce(' (' || camp || ')', ''), 1000));
+    if l.owner_code is not null then
+      perform hr_notify(l.owner_code, null, 'lead', l.name || ' سجّل تاني من الإعلان', 'العميل مهتم. كلّمه دلوقتي.', 'crm_leads', l.id);
+    end if;
+    return 'ok';
+  end if;
+  if via = 'anonymous' then
+    -- straight from the browser, no captcha: a much lower ceiling
+    per_hour := coalesce(case when st->>'leadAnonPerHour' ~ '^[0-9]{1,4}$' then (st->>'leadAnonPerHour')::int end, 60);
+    per_10 := coalesce(case when st->>'leadAnonPer10Min' ~ '^[0-9]{1,4}$' then (st->>'leadAnonPer10Min')::int end, 20);
+    if (select count(*) from crm_leads where source = 'landing' and created_at > now() - interval '1 hour') >= least(per_hour, 300)
+       or (select count(*) from crm_leads where source = 'landing' and created_at > now() - interval '10 minutes') >= per_10 then
+      raise exception 'busy';
+    end if;
+  elsif (select count(*) from crm_leads where source = 'landing' and created_at > now() - interval '1 hour') >= 300 then
+    raise exception 'busy';
+  end if;
+  insert into crm_leads (name, phone, source, campaign, project_id, notes)
+  values (nm, ph, 'landing', nullif(camp, ''), pid, left(msg, 2000))
+  returning id into lid;
+  insert into crm_activities (lead_id, kind, note) values (lid, 'system', 'وصل من صفحة الإنزال');
+  -- a flood doesn't ping the distributors without end: past 20 an hour, leads still save quietly
+  if (select count(*) from crm_leads where source = 'landing' and created_at > now() - interval '1 hour') <= 20 then
+    perform hr_lead_notify_distributors(lid, 'ليد جديد من الإعلانات: ' || nm, 'مستني توزيع.');
+  end if;
+  return 'ok';
+end $$;
+
+revoke all on function hr_lead_capture(jsonb) from public;
+-- the gate may file leads too (functions/applygate, POST /lead)
+grant execute on function hr_lead_capture(jsonb) to hr_apply_gate;
+-- still open to the public form until the landing pages use the gate (see the lock below)
+do $$ begin
+  if exists (select 1 from pg_roles where rolname = 'anonymous') then
+    execute 'grant execute on function hr_lead_capture(jsonb) to anonymous';
+  end if;
+end $$;
+
+commit;
+
+-- THE LOCK, for later. Run it only after (1) functions/applygate is redeployed with LEAD_ORIGINS set, and
+-- (2) every landing page sends its leads to <gate URL>/lead with a Turnstile token (see the doc). Before that,
+-- it would stop every lead from the ads.
+--   revoke execute on function hr_lead_capture(jsonb) from anonymous;
+-- To undo: grant execute on function hr_lead_capture(jsonb) to anonymous;
+
+notify pgrst, 'reload schema';
