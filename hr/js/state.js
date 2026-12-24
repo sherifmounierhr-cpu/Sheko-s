@@ -50,7 +50,7 @@ export const ST = {
   PUNCH_MSG: "",
   PUNCH_LOCK: true,
   PDEV: null,
-  PLOG: null, PLOG_DAY: "", PLOG_CODE: "",
+  PLOG: null, PLOG_DAY: "", PLOG_CODE: "", PLOG_ERR: "",
   PLIST: null,
   PPHOTO: {},
   notifSeen: null,

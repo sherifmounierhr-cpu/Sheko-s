@@ -1,13 +1,13 @@
 // Split from the old single app.js. State lives in state.js (ST); shared helpers live in core.js.
-import * as db from "../db.js?v=202612241236";
-import { DAYS, toMin, dur, monthDays, createEngine, readExport } from "../engine.js?v=202612241236";
+import * as db from "../db.js?v=202612241403";
+import { DAYS, toMin, dur, monthDays, createEngine, readExport } from "../engine.js?v=202612241403";
 import { ST } from "../state.js";
 import { ago, deviceStale, esc, icon, to12 } from "../core.js";
 import { fmtDate, fmtTs } from "./common.js";
 
 // what the system holds, day by day, so it can be checked against the device's own list
 function punchLogCard() {
-  if (!ST.PLOG) return "";
+  if (!ST.PLOG) return ST.PLOG_ERR ? `<div class="card"><h2>${icon("fingerprint")}سجل البصمات المتسجلة</h2><div class="banner">${icon("alert-triangle")}معرفتش أجيب سجل البصمات: ${esc(ST.PLOG_ERR)}</div></div>` : "";
   const day = ST.PLOG_DAY || db.cairoDay(Date.now()), byDay = new Map();
   for (const p of ST.PLOG) { const d = p.ts.slice(0, 10), x = byDay.get(d) || { n: 0, dev: 0, hand: 0, people: new Set(), last: "" }; x.n++; (p.by.startsWith("device:") ? x.dev++ : x.hand++); x.people.add(p.code); if (p.ts > x.last) x.last = p.ts; byDay.set(d, x); }
   const days = [...byDay.keys()].sort().reverse().slice(0, 31);

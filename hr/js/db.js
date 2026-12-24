@@ -1,8 +1,8 @@
 // Neon Auth + Neon Data API. Every read and write goes through row level
 // security in neon/schema.sql; the UI only hides what the database refuses.
-import { createClient, SupabaseAuthAdapter } from "./vendor/neon.js?v=202612241236";
-import { NEON_AUTH_URL, NEON_DATA_API_URL } from "./config.js?v=202612241236";
-import { isEn } from "./i18n.js?v=202612241236";
+import { createClient, SupabaseAuthAdapter } from "./vendor/neon.js?v=202612241403";
+import { NEON_AUTH_URL, NEON_DATA_API_URL } from "./config.js?v=202612241403";
+import { isEn } from "./i18n.js?v=202612241403";
 import { toEnglish } from "./names.js";
 
 export const configured = Boolean(NEON_AUTH_URL && NEON_DATA_API_URL);
@@ -405,7 +405,7 @@ export async function markNoPunch(code, choice, lastDay) {
 // last fingerprint day of each code (one small read per person)
 // every stored punch between two days (to is exclusive): what the system has, to compare with the device
 export async function punchLog(from, to) {
-  return (await all(() => client.from("punches").select("code,ts,uploaded_by,uploaded_at").gte("ts", from).lt("ts", to).order("ts"))).map((p) => ({ code: p.code, ts: String(p.ts).replace(" ", "T"), by: p.uploaded_by || "", at: p.uploaded_at }));
+  return (await all(() => client.from("punches").select("code,ts,uploaded_by,uploaded_at").gte("ts", from).lt("ts", to).order("ts").order("id"))).map((p) => ({ code: p.code, ts: String(p.ts).replace(" ", "T"), by: p.uploaded_by || "", at: p.uploaded_at }));
 }
 export async function lastPunchDays(codes) {
   const out = {};
