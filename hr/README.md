@@ -398,7 +398,9 @@ team's break at a different time so the break room is not crowded. This step is 
 
 - `neon/027_push.sql` adds the tables (each phone's push address, the signing key, what was already sent today),
   all locked down, and the `hr_push_*` functions. The sender can only use a role (`hr_push`) that runs those
-  functions and reads no table. Run it in the Neon SQL Editor after 026.
+  functions and reads no table, and stops if it can't switch to it. Run it in the Neon SQL Editor after 026.
+  Since `neon/035` only addresses on the browser push services are kept and sent to, and the sender should log in
+  as `hr_push` itself, with an optional `PUSH_TRIGGER_SECRET` (see `docs/SECURITY-FIXES-2026-12.md`).
 - `hr/sw.js` is the service worker. It shows each alert, and opens the portal when it is tapped. If the portal is
   open and visible the alert is shown silently, so a push is never dropped (iPhone cancels the address otherwise).
 - `functions/push` is a Neon Function (a plain fetch handler, no framework) that a schedule trigger runs every minute (`* * * * *`). It uses the same
@@ -414,7 +416,9 @@ team's break at a different time so the break room is not crowded. This step is 
 
 - The public job form asks Cloudflare Turnstile (free) for a token, then sends the answers and the CV to the
   `applygate` Neon Function. The function checks the token with Cloudflare, then calls `hr_apply` and `hr_apply_cv`
-  as the restricted role `hr_apply_gate` (`neon/030`), which can run those two functions and read nothing.
+  as the restricted role `hr_apply_gate` (`neon/030`), which can run those two functions (and, since `neon/035`,
+  `hr_lead_capture` for the landing pages' `POST /lead`) and read nothing. It should also log in as that role:
+  see `docs/SECURITY-FIXES-2026-12.md`.
 - `neon/031` takes the two functions away from the public (anonymous) role, so nothing but the gate can file an
   application. Run it last, only after the gate is deployed and `APPLY_GATE_URL` is set in `hr/js/config.js`.
 - The Turnstile site key is public (`hr/js/config.js`). The secret key lives only in the function's environment as
@@ -503,6 +507,8 @@ neon/024_employee_data.sql   mobile number, national ID, photos and birth date p
 neon/025_new_staff.sql       new codes on the fingerprint device, to complete their data
 neon/028_unknown_punches.sql codes that punch regularly but belong to nobody yet
 neon/026_break_prayer.sql    religion, break windows per team, reminder switches (prayer times and push come next)
+neon/035_security_fixes.sql  December 2026 review fixes (see docs/SECURITY-FIXES-2026-12.md)
+tools/sqltest/         PGlite harness: applies every migration and tests the 035 fixes
 tools/device/          office PC program that reads the fingerprint device (pyzk)
 tools/report/weekly.mjs     builds and sends the Thursday emails
 hr/apply.html        public job application (no login)
