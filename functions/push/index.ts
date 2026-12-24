@@ -4,6 +4,7 @@ import { Pool } from "pg";
 import { attachDatabasePool } from "@neon/functions";
 import { dueAlerts } from "../../hr/js/alerts.js";
 import { makeVapidKeys, sendPush } from "./webpush";
+import { allowed } from "./gate";
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 2 });
 attachDatabasePool(pool);
@@ -72,11 +73,14 @@ export async function run(now = new Date()) {
   return out;
 }
 
-// only the schedule trigger may call this
+// only the schedule trigger (or the owner, with the secret) may call this: see ./gate.ts
 export default {
   async fetch(req: Request): Promise<Response> {
     const json = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status, headers: { "content-type": "application/json" } });
-    if (!req.headers.get("x-neon-trigger-invocation-id")) return json({ error: "not allowed" }, 403);
+    if (req.method !== "POST") return json({ error: "method" }, 405);
+    let body: any = null;
+    try { const t = await req.text(); body = t ? JSON.parse(t) : null; } catch { body = null; }
+    if (!allowed(req, body)) return json({ error: "not allowed" }, 403);
     try { return json(await run()); } catch (e: any) { console.error(e); return json({ error: "failed" }, 500); }
   },
 };
