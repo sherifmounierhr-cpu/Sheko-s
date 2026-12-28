@@ -1,7 +1,8 @@
 // Split from the old single app.js. State lives in state.js (ST); shared helpers live in core.js.
-import * as db from "../db.js?v=202612241421";
+import * as db from "../db.js?v=202612281341";
 import { ST } from "../state.js";
 import { empBy, empName, entryOf, esc, icon, nameOf, opts, payRows, staff, today } from "../core.js";
+import { repSales } from "./salesrep.js";
 import { APP_ST, appPill, dayOf, empty, evalAlerts, evaluate, fmtDate, membersOf, money, myEvalCard, myPlan, pctTxt, planPill, planStats, weekLabel } from "./common.js";
 
 
@@ -9,13 +10,13 @@ import { APP_ST, appPill, dayOf, empty, evalAlerts, evaluate, fmtDate, membersOf
 const pct = (n, d) => (d ? Math.round((n / d) * 100) : 0);
 const kpi = (label, value, cls = "") => `<div class="kpi ${cls}"><span>${label}</span><b>${value}</b></div>`;
 const bar = (label, value, max, suffix = "") => `<div class="r"><span title="${esc(label)}">${esc(label)}</span><span class="track"><i style="width:${max ? Math.round((value / max) * 100) : 0}%"></i></span><span class="num">${value}${suffix}</span></div>`;
-const LEVELS = [["exec", "الإدارة العليا", (r) => r.admin], ["hr", "الموارد البشرية", (r) => r.admin || r.recruiter], ["team", "مدير الفريق", (r) => r.admin || r.manager], ["me", "تقريري", (r) => !!r.code]];
+const LEVELS = [["exec", "الإدارة العليا", (r) => r.admin], ["hr", "الموارد البشرية", (r) => r.admin || r.recruiter], ["team", "مدير الفريق", (r) => r.admin || r.manager], ["sales", "المبيعات اليومي", (r) => r.admin || r.manager], ["me", "تقريري", (r) => !!r.code]];
 
 export function reports() {
   const lv = LEVELS.filter(([, , f]) => f(ST.R));
   if (!lv.some(([k]) => k === ST.RLEVEL)) ST.RLEVEL = lv[0][0];
   const ym = ST.S.meta.month, title = lv.find(([k]) => k === ST.RLEVEL)[1];
-  const body = { exec: repExec, hr: repHR, team: repTeam, me: repMe }[ST.RLEVEL](ym);
+  const body = { exec: repExec, hr: repHR, team: repTeam, me: repMe, sales: repSales }[ST.RLEVEL](ym);
   return `<div class="row no-print"><div class="seg" role="tablist" aria-label="مستوى التقرير">${lv.map(([k, l]) => `<button class="btn${k === ST.RLEVEL ? " primary" : ""}" role="tab" aria-selected="${k === ST.RLEVEL}" data-rlevel="${k}">${l}</button>`).join("")}</div><span class="spacer"></span><button class="btn" id="repPrint">طباعة / PDF</button></div>
   <div class="print-head"><img src="img/logo.png" alt="Everest" style="height:36px;width:auto"><div><b>تقرير ${title}</b><div class="note">شهر ${ym.split("-").reverse().join("/")} · اتطبع ${fmtDate(today())}</div></div></div>
   ${body}`;

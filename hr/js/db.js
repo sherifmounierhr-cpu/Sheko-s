@@ -1,8 +1,8 @@
 // Neon Auth + Neon Data API. Every read and write goes through row level
 // security in neon/schema.sql; the UI only hides what the database refuses.
-import { createClient, SupabaseAuthAdapter } from "./vendor/neon.js?v=202612241421";
-import { NEON_AUTH_URL, NEON_DATA_API_URL } from "./config.js?v=202612241421";
-import { isEn } from "./i18n.js?v=202612241421";
+import { createClient, SupabaseAuthAdapter } from "./vendor/neon.js?v=202612281341";
+import { NEON_AUTH_URL, NEON_DATA_API_URL } from "./config.js?v=202612281341";
+import { isEn } from "./i18n.js?v=202612281341";
 import { toEnglish } from "./names.js";
 
 export const configured = Boolean(NEON_AUTH_URL && NEON_DATA_API_URL);
@@ -402,6 +402,15 @@ export async function markNoPunch(code, choice, lastDay) {
   check(await client.from("employees").update(NO_PUNCH[choice](lastDay)).eq("code", code));
 }
 
+// sales report: the follow-ups people logged on leads, and their meetings, between two days (to is exclusive)
+export async function salesReportData(from, to) {
+  const [acts, meets] = await Promise.all([
+    all(() => client.from("crm_activities").select("id,lead_id,code,kind,result,at").gte("at", `${from}T00:00:00+02:00`).lt("at", `${to}T00:00:00+02:00`).order("at").order("id")),
+    all(() => client.from("meetings").select("id,code,date,time_from,time_to,kind,project,source,result,status").gte("date", from).lt("date", to).order("date").order("id")),
+  ]);
+  return { acts: acts.map((a) => ({ lead: a.lead_id, code: a.code || "", kind: a.kind, result: a.result || "", at: a.at })),
+    meets: meets.filter((m) => m.status === "approved").map((m) => ({ code: m.code, date: m.date, from: String(m.time_from || "").slice(0, 5), to: String(m.time_to || "").slice(0, 5), kind: m.kind || "", project: m.project || "", source: m.source || "", result: m.result || "" })) };
+}
 // last fingerprint day of each code (one small read per person)
 // every stored punch between two days (to is exclusive): what the system has, to compare with the device
 export async function punchLog(from, to) {
