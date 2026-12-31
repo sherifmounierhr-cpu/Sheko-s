@@ -10,8 +10,10 @@ import { attachDatabasePool } from "@neon/functions";
 const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 3 });
 attachDatabasePool(pool);
 
+// The portal is served from GitHub Pages and from Vercel while staff move over; the form is accepted from both.
 const HOST = "sherifmounierhr-cpu.github.io";
-const ALLOWED_ORIGINS = new Set([`https://${HOST}`]);
+const HOSTS = new Set([HOST, "everest-eco.vercel.app"]);
+const ALLOWED_ORIGINS = new Set([...HOSTS].map((h) => `https://${h}`));
 const MAX_BODY = 6 * 1024 * 1024;
 // the only database messages the form understands; anything else is reported as a generic failure
 const KNOWN = /^(bad form|missing \w+|bad (mobile|email|dob|position|file)|already applied|busy|too big|not found|already uploaded)/;
@@ -32,13 +34,14 @@ const cors = (origin: string | null, allowed: Set<string> = ALLOWED_ORIGINS) => 
 const reply = (origin: string | null, status: number, body: unknown, allowed: Set<string> = ALLOWED_ORIGINS) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", ...cors(origin, allowed) } });
 
-async function humanOk(token: string, ip: string | null, host = HOST, secret = process.env.TURNSTILE_SECRET) {
+async function humanOk(token: string, ip: string | null, hosts: Set<string> | string = HOSTS, secret = process.env.TURNSTILE_SECRET) {
+  const okHost = (h: string) => (typeof hosts === "string" ? h === hosts : hosts.has(h));
   if (!secret) throw new Error("not configured");
   const form = new URLSearchParams({ secret, response: token });
   if (ip) form.set("remoteip", ip);
   const r = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", { method: "POST", body: form, signal: AbortSignal.timeout(8000) });
   const j: any = await r.json();
-  return j.success === true && (!j.hostname || j.hostname === host);
+  return j.success === true && (!j.hostname || okHost(j.hostname));
 }
 
 let warned = false;
